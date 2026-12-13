@@ -16,8 +16,8 @@ addr = system.createActor(
 kg = system.proxy_ask(addr, KnowledgeGraphActor)
 
 kg.update_graph(ManageGraph(
-    create_entities=[EntityCreate(name="Arsenal", entity_type="Team", description="...")],
-    create_entities=[EntityCreate(name="2024-2025", entity_type="Season", description="...")],
+    create_entities=[EntityCreate(name="Arsenal", entity_type="Team", description="..."),
+        EntityCreate(name="2024-25", entity_type="Season", description="...")],
     create_relations=[RelationCreate(from_entity="Arsenal", to_entity="2024-25",
                                      relation_type="finished_in", description="...")],
 ))
