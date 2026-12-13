@@ -59,7 +59,7 @@ total_df['Season'] = ""
 def get_season(row):
     year = row.Date.year
     month = row.Date.month
-    if month < 7:
+    if month < 8:
         prev_year = year-1
         row.Season = str(prev_year)+"-"+str(year)[-2:]
     elif month > 8:
