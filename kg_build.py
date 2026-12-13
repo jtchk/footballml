@@ -79,7 +79,8 @@ total_df = total_df.apply(get_season, axis='columns')
 def side(df, team, opp, season, gf, ga, shots, sot, venue, pts_map):
     s = df.rename(columns={team:'team', opp:'opponent', season:'season', gf:'gf', ga:'ga',
                            shots:'shots', sot:'sot'})[
-        ['match_id','Date','team', 'gf','ga','shots','sot','FTR']].copy()
+        ['match_id','Date','team','gf','ga','shots','sot','FTR']].copy()
+    s['season'] = season
     s['points'] = s['FTR'].map(pts_map)
     s['venue'] = venue
     return s
