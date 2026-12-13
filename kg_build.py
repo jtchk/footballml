@@ -141,23 +141,26 @@ all_relations = win_relations+relegation_relations+finish_relations+current_rela
 # Start the system of the team
 system = ActorSystem()
 
-addr = system.createActor(
-    KnowledgeGraphActor,
-    config=KnowledgeGraphConfig(name="#KG", role="KG", vector_store=None),  # no embeddings
-)
-kg = system.proxy_ask(addr, KnowledgeGraphActor)
+try:
+    addr = system.createActor(
+        KnowledgeGraphActor,
+        config=KnowledgeGraphConfig(name="#KG", role="KG", vector_store=None),  # no embeddings
+    )
+    kg = system.proxy_ask(addr, KnowledgeGraphActor)
 
-team_entity_description = ""
-kg.update_graph(ManageGraph(
-    create_entities=all_entities,
-    create_relations=all_relations,
-))
-view = kg.get_graph(GetGraphQuery())          # view.entities, view.relations
-if len(view.entities) != len(all_entities):
-    print('Number of entities does not match')
-if len(view.relations) != len(all_relations):
-    print('Number of relations does not match')
+    kg.update_graph(ManageGraph(
+        create_entities=all_entities,
+        create_relations=all_relations,
+    ))
 
-print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
-print(kg.search(SearchQuery(query="Liverpool", mode="keyword", include_neighbors=True, find_paths=True)))
-system.shutdown()
+    view = kg.get_graph(GetGraphQuery())          # view.entities, view.relations
+    if len(view.entities) != len(all_entities):
+        raise RuntimeError(f"entities: sent {len(all_entities)}, graph holds {len(view.entities)}")
+    if len(view.relations) != len(all_relations):
+        raise RuntimeError(f"relations: sent {len(all_relations)}, graph holds {len(view.relations)}"
+
+    print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
+    print(kg.search(SearchQuery(query="Liverpool", mode="keyword", include_neighbors=True, find_paths=True)))
+
+finally:
+    system.shutdown()
