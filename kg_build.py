@@ -91,26 +91,15 @@ long = pd.concat([home, away]).sort_values(['team','Date'])
 
 
 # now we have access to the points per game, the end-of-season standing is calculated
-long_added_points = long.groupby(['season', 'team']).agg({'match_id':[len], 'points':[sum], 'gf':[sum], 'ga':[sum]})
-print(long_added_points.to_string())
-#long_added_points_df = long_added_points.to_frame().reset_index()
-#print(long_added_points_df.to_string())
-#end_of_season = long_added_points_df.sort_values('points')
-#end_of_season['rank'] = [0]*len(end_of_season['points'])
-#
-#print(end_of_season.to_string())
-#
-#ranks = {}
-#def get_rank(row):
-#    if row.season not in ranks.items():
-#        ranks[row.season] = 20
-#    print(ranks)
-#    row.rank = ranks[row.season]
-#    ranks[row.season] -= 1
-#    return row
-#
-#end_of_season = end_of_season.apply(get_rank, axis='columns')
-#print(end_of_season.to_string())
+long_added_points = (long.groupby(['season', 'team'], as_index=False).agg(played=('match_id', 'size'), points=('points', 'sum'), gf=('gf', 'sum'), ga=('ga', 'sum')))
+long_added_points['gd'] = long_added_points.gf - long_added_points.ga
+end_of_season = long_added_points.sort_values(['season', 'points', 'gd', 'gf'], ascending=[True, False, False, False])
+end_of_season['rank'] = end_of_season.groupby('season').cumcount() + 1
+print(end_of_season.to_string())
+
+
+
+
 
 
 # Start the system of the team
