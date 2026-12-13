@@ -137,11 +137,6 @@ all_entities = team_entities+season_entities
 all_relations = win_relations+relegation_relations+finish_relations+current_relations
 #all_relations = win_relations+relegation_relations+finish_relations+current_relations+cl_qual_relations
 
-if len(all_entities) != 44:
-    print('Number of entities does not match')
-if len(all_relations) != 236:
-    print('Number of relations does not match')
-
 
 # Start the system of the team
 system = ActorSystem()
@@ -158,6 +153,11 @@ kg.update_graph(ManageGraph(
     create_relations=all_relations,
 ))
 view = kg.get_graph(GetGraphQuery())          # view.entities, view.relations
+if len(view.entities) != len(all_entities):
+    print('Number of entities does not match')
+if len(view.relations) != len(all_relations):
+    print('Number of relations does not match')
+
 print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
 print(kg.search(SearchQuery(query="Liverpool", mode="keyword", include_neighbors=True, find_paths=True)))
 system.shutdown()
