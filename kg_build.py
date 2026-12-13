@@ -10,9 +10,12 @@ from akgentic.tool.knowledge_graph.models import (
     SearchQuery,
 )
 
+# load packages to load data and create usable dataframe
 import pandas as pd
 from datetime import datetime
 
+
+# load csv files of football games by year
 data_dict = {}
 df_pl_2017 = pd.read_csv('football_data_uk/premier_league_results_2017.csv')
 data_dict['2017']=df_pl_2017
@@ -36,6 +39,7 @@ df_pl_2026 = pd.read_csv('football_data_uk/premier_league_results_2026.csv')
 data_dict['2026']=df_pl_2026
 
 
+# keep only relevant informations from dataframes (remove betting odds)
 rel_cols = ['Date', 'HomeTeam', 'AwayTeam', 'FTHG', 'FTAG', 'FTR', 'HTHG',
        'HTAG', 'HTR', 'Referee', 'HS', 'AS', 'HST', 'AST', 'HF', 'AF', 'HC',
        'AC', 'HY', 'AY', 'HR', 'AR']
@@ -52,37 +56,36 @@ total_df['Date'] = pd.to_datetime(total_df['Date'], dayfirst=True)
 total_df = total_df.sort_values('Date').reset_index(drop=True)
 total_df['match_id'] = total_df.index
 
-# add season column
+# add empty season column
 total_df['Season'] = ""
 
-# fill the season column
+# fill the season column depending on the month and year of the match
 def get_season(row):
     year = row.Date.year
     month = row.Date.month
+    # if game takes place before August then it is the previous season
+    # else it is the next season
     if month < 8:
         prev_year = year-1
         row.Season = str(prev_year)+"-"+str(year)[-2:]
     else:
         next_year = year+1
         row.Season = str(year)+"-"+str(next_year)[-2:]
-    print(row.Season)
     return row
 
-
 total_df = total_df.apply(get_season, axis='columns')
-print(total_df.Season.head())
 
 # one row per team per match (home view + away view), neutral gf/ga schema
-def side(df, team, opp, gf, ga, shots, sot, venue, pts_map):
-    s = df.rename(columns={team:'team', opp:'opponent', gf:'gf', ga:'ga',
+def side(df, team, opp, season, gf, ga, shots, sot, venue, pts_map):
+    s = df.rename(columns={team:'team', opp:'opponent', season:'season', gf:'gf', ga:'ga',
                            shots:'shots', sot:'sot'})[
-        ['match_id','Date','team','gf','ga','shots','sot','FTR']].copy()
+        ['match_id','Date','team', 'gf','ga','shots','sot','FTR']].copy()
     s['points'] = s['FTR'].map(pts_map)
     s['venue'] = venue
     return s
 
-home = side(total_df, 'HomeTeam','AwayTeam','FTHG','FTAG','HS','HST','H', {'H':3,'D':1,'A':0})
-away = side(total_df, 'AwayTeam','HomeTeam','FTAG','FTHG','AS','AST','A', {'A':3,'D':1,'H':0})
+home = side(total_df, 'HomeTeam','AwayTeam','Season','FTHG','FTAG','HS','HST','H', {'H':3,'D':1,'A':0})
+away = side(total_df, 'AwayTeam','HomeTeam','Season','FTAG','FTHG','AS','AST','A', {'A':3,'D':1,'H':0})
 long = pd.concat([home, away]).sort_values(['team','Date'])
 
 # Start the system of the team
@@ -97,8 +100,50 @@ kg = system.proxy_ask(addr, KnowledgeGraphActor)
 team_entity_description = ""
 kg.update_graph(ManageGraph(
     create_entities=[
+        EntityCreate(name="Arsenal", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Aston Villa", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Bournemouth", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Brentford", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Brighton", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Burnley", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Cardiff", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Chelsea", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Coventry", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Crystal Palace", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Everton", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Fulham", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Huddersfield", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Hull", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Ipswich", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Leeds", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Leicester", entity_type="Team", description="...", is_root=True),
         EntityCreate(name="Liverpool", entity_type="Team", description="...", is_root=True),
-        EntityCreate(name="2024-25", entity_type="Season", description="...", is_root=True)
+        EntityCreate(name="Luton", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Man City", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Man United", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Newcastle", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Norwich", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Nott'm Forest", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Sheffield United", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Southampton", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Stoke", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Sunderland", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Swansea", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Tottenham", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Watford", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="West Brom", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="West Ham", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="Wolves", entity_type="Team", description="...", is_root=True),
+        EntityCreate(name="2016-17", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2017-18", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2018-19", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2019-20", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2020-21", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2021-22", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2022-23", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2023-24", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2024-25", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2025-26", entity_type="Season", description="...", is_root=True),
         ],
     create_relations=[
         RelationCreate(from_entity="Liverpool", to_entity="2024-25",
