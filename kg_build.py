@@ -61,14 +61,15 @@ def get_season(row):
     month = row.Date.month
     if month < 7:
         prev_year = year-1
-        row.Season = str(year)+"-"+str(prev_year)[-2:]
+        row.Season = str(prev_year)+"-"+str(year)[-2:]
     elif month > 8:
         next_year = year+1
-        row.Season = str(next_year)+"-"+str(year)[-2:]
+        row.Season = str(year)+"-"+str(next_year)[-2:]
+    print(row.Season)
     return row
 
 
-total_df.apply(get_season, axis='columns')
+total_df = total_df.apply(get_season, axis='columns')
 print(total_df.Season.head())
 
 # one row per team per match (home view + away view), neutral gf/ga schema
