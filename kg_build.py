@@ -116,7 +116,7 @@ relegation_relations = [RelationCreate(from_entity=team, to_entity=season,
 
 
 finish_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="finished_in", description=f"{team} finished the {season} season at the {rank} out of 20 with {points} (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_season.team), list(end_of_season.season), list(end_of_season['rank']), list(end_of_season.points), list(end_of_season.gd), list(end_of_season.gf), list(end_of_season.ga))]
+    relation_type="finished_in", description=f"{team} finished the {season} season at the {rank} out of 20 with {points} (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_season.team), list(end_of_season.season), list(end_of_season['rank']), list(end_of_season.points), list(end_of_season.gd), list(end_of_season.gf), list(end_of_season.ga)) if season != '2026-27']
 
 # Start the system of the team
 system = ActorSystem()
