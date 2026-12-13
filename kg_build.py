@@ -62,7 +62,7 @@ def get_season(row):
     if month < 8:
         prev_year = year-1
         row.Season = str(prev_year)+"-"+str(year)[-2:]
-    elif month > 8:
+    else:
         next_year = year+1
         row.Season = str(year)+"-"+str(next_year)[-2:]
     print(row.Season)
