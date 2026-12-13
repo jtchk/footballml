@@ -96,7 +96,6 @@ long_added_points['gd'] = long_added_points.gf - long_added_points.ga
 end_of_seasons = long_added_points.sort_values(['season', 'points', 'gd', 'gf'], ascending=[True, False, False, False])
 end_of_seasons['rank'] = end_of_seasons.groupby('season').cumcount() + 1
 
-print(end_of_seasons.to_string())
 
 team_entities = [EntityCreate(name=team, entity_type="Team", description=f"Premier League team {team}") for team in end_of_seasons['team'].unique()]
 
@@ -107,11 +106,11 @@ for season in seasons:
 
     win_team = end_of_season.loc[end_of_season['rank']==1].team.iloc[0]
     relegated_teams = end_of_season.loc[end_of_season['rank']>=18]
-    relegated_teams = ','.join(relegated_teams.team)
+    relegated_teams = ', '.join(relegated_teams.team)
 
     if season == '2026-27':
         matches = int(end_of_season.loc[end_of_season['rank']==1].played.iloc[0])
-        season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} currently in 1st place and the three teams in the relegation places are {relegated_teams} after {matches} matches of 38 matches played.", is_root=True))
+        season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} is currently in 1st place and the three teams in the relegation places are {relegated_teams} after {matches} of 38 matches played.", is_root=True))
     else:
         season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} won the title and the three relegated teams were {relegated_teams}.", is_root=True))
 
@@ -129,10 +128,20 @@ relegation_relations = [RelationCreate(from_entity=team, to_entity=season,
 
 
 finish_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="finished_in", description=f"{team} finished the {season} season at the {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season != '2026-27']
+    relation_type="finished_in", description=f"{team} finished the {season} season in the position {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season != '2026-27']
 
 current_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="currently_in", description=f"{team} is currently at the {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}) for the current {season} season.") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season == '2026-27']
+    relation_type="currently_in", description=f"{team} is currently in position {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}) for the current {season} season.") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season == '2026-27']
+
+all_entities = team_entities+season_entities
+all_relations = win_relations+relegation_relations+finish_relations+current_relations
+#all_relations = win_relations+relegation_relations+finish_relations+current_relations+cl_qual_relations
+
+if len(all_entities) != 44:
+    print('Number of entities does not match')
+if len(all_relations) != 236:
+    print('Number of relations does not match')
+
 
 # Start the system of the team
 system = ActorSystem()
@@ -145,9 +154,8 @@ kg = system.proxy_ask(addr, KnowledgeGraphActor)
 
 team_entity_description = ""
 kg.update_graph(ManageGraph(
-    create_entities=team_entities+season_entities,
-    create_relations=win_relations+relegation_relations+finish_relations+current_relations,
-    #create_relations=win_relations+relegation_relations+cl_qual_relations+finish_relations+current_relations,
+    create_entities=all_entities,
+    create_relations=all_relations,
 ))
 view = kg.get_graph(GetGraphQuery())          # view.entities, view.relations
 print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
