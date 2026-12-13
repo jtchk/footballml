@@ -3,8 +3,86 @@
 from akgentic.core import ActorSystem, Orchestrator
 from akgentic.tool.knowledge_graph.kg_actor import KnowledgeGraphActor, KnowledgeGraphConfig
 from akgentic.tool.knowledge_graph.models import (
-    ManageGraph, EntityCreate, RelationCreate, GetGraphQuery, SearchQuery,
+    ManageGraph,
+    EntityCreate,
+    RelationCreate,
+    GetGraphQuery,
+    SearchQuery,
 )
+
+import pandas as pd
+from datetime import datetime
+
+data_dict = {}
+df_pl_2017 = pd.read_csv('football_data_uk/premier_league_results_2017.csv')
+data_dict['2017']=df_pl_2017
+df_pl_2018 = pd.read_csv('football_data_uk/premier_league_results_2018.csv')
+data_dict['2018']=df_pl_2018
+df_pl_2019 = pd.read_csv('football_data_uk/premier_league_results_2019.csv')
+data_dict['2019']=df_pl_2019
+df_pl_2020 = pd.read_csv('football_data_uk/premier_league_results_2020.csv')
+data_dict['2020']=df_pl_2020
+df_pl_2021 = pd.read_csv('football_data_uk/premier_league_results_2021.csv')
+data_dict['2021']=df_pl_2021
+df_pl_2022 = pd.read_csv('football_data_uk/premier_league_results_2022.csv')
+data_dict['2022']=df_pl_2022
+df_pl_2023 = pd.read_csv('football_data_uk/premier_league_results_2023.csv')
+data_dict['2023']=df_pl_2023
+df_pl_2024 = pd.read_csv('football_data_uk/premier_league_results_2024.csv')
+data_dict['2024']=df_pl_2024
+df_pl_2025 = pd.read_csv('football_data_uk/premier_league_results_2025.csv')
+data_dict['2025']=df_pl_2025
+df_pl_2026 = pd.read_csv('football_data_uk/premier_league_results_2026.csv')
+data_dict['2026']=df_pl_2026
+
+
+rel_cols = ['Date', 'HomeTeam', 'AwayTeam', 'FTHG', 'FTAG', 'FTR', 'HTHG',
+       'HTAG', 'HTR', 'Referee', 'HS', 'AS', 'HST', 'AST', 'HF', 'AF', 'HC',
+       'AC', 'HY', 'AY', 'HR', 'AR']
+
+data_dict_short = {}
+for year, df in data_dict.items():
+    print('Removing columns in year ', year)
+    data_dict_short[year] = df.loc[:, rel_cols]
+
+total_df = pd.concat(data_dict_short.values())
+
+# dates + order + id to merge back
+total_df['Date'] = pd.to_datetime(total_df['Date'], dayfirst=True)
+total_df = total_df.sort_values('Date').reset_index(drop=True)
+total_df['match_id'] = total_df.index
+
+# add season column
+total_df['Season'] = ""
+
+# fill the season column
+def get_season(row):
+    year = row.Date.year
+    month = row.Date.month
+    if month < 7:
+        prev_year = year-1
+        row.Season = str(year)+"-"+str(prev_year)[-2:]
+    elif month > 8:
+        next_year = year+1
+        row.Season = str(next_year)+"-"+str(year)[-2:]
+    return row
+
+
+total_df.apply(get_season, axis='columns')
+print(total_df.Season.head())
+
+# one row per team per match (home view + away view), neutral gf/ga schema
+def side(df, team, opp, gf, ga, shots, sot, venue, pts_map):
+    s = df.rename(columns={team:'team', opp:'opponent', gf:'gf', ga:'ga',
+                           shots:'shots', sot:'sot'})[
+        ['match_id','Date','team','gf','ga','shots','sot','FTR']].copy()
+    s['points'] = s['FTR'].map(pts_map)
+    s['venue'] = venue
+    return s
+
+home = side(total_df, 'HomeTeam','AwayTeam','FTHG','FTAG','HS','HST','H', {'H':3,'D':1,'A':0})
+away = side(total_df, 'AwayTeam','HomeTeam','FTAG','FTHG','AS','AST','A', {'A':3,'D':1,'H':0})
+long = pd.concat([home, away]).sort_values(['team','Date'])
 
 # Start the system of the team
 system = ActorSystem()
@@ -23,11 +101,11 @@ kg.update_graph(ManageGraph(
         ],
     create_relations=[
         RelationCreate(from_entity="Liverpool", to_entity="2024-25",
-                                     relation_type="finished_in", description="...")
+                                     relation_type="finished_in", description="..."),
         RelationCreate(from_entity="Liverpool", to_entity="2024-25",
-                                     relation_type="won_championship_in", description="...")
+                                     relation_type="won_championship_in", description="..."),
         RelationCreate(from_entity="Liverpool", to_entity="2024-25",
-                                     relation_type="qualified_for_CL_in", description="...")
+                                     relation_type="qualified_for_CL_in", description="..."),
         RelationCreate(from_entity="Liverpool", to_entity="2024-25",
                                      relation_type="relegated_in", description="...")
         ],
