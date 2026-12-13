@@ -96,11 +96,16 @@ long_added_points['gd'] = long_added_points.gf - long_added_points.ga
 end_of_season = long_added_points.sort_values(['season', 'points', 'gd', 'gf'], ascending=[True, False, False, False])
 end_of_season['rank'] = end_of_season.groupby('season').cumcount() + 1
 
+print(end_of_season.to_string())
 
-teams = end_of_season['team'].unique()
-team_entities = [EntityCreate(name=team, entity_type="Team", description=f"Premier League team {team}") for team in teams]
+team_entities = [EntityCreate(name=team, entity_type="Team", description=f"Premier League team {team}") for team in end_of_season['team'].unique()]
+
 seasons = end_of_season['season'].unique()
-season_entities = [EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season}", is_root=True) for season in seasons]
+season_entities = []
+for season in seasons:
+    win_team = end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)]
+    relegated_teams = end_of_season.loc[(end_of_season['rank']>=18) & (end_of_season['season']==season)]
+    season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} won the title and the three relegated teams were {relegated_teams}", is_root=True))
 
 winners = end_of_season.loc[end_of_season['rank'] == 1]
 win_relations = [RelationCreate(from_entity=team, to_entity=season,
@@ -116,10 +121,10 @@ relegation_relations = [RelationCreate(from_entity=team, to_entity=season,
 
 
 finish_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="finished_in", description=f"{team} finished the {season} season at the {rank} out of 20 with {points} (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_season.team), list(end_of_season.season), list(end_of_season['rank']), list(end_of_season.points), list(end_of_season.gd), list(end_of_season.gf), list(end_of_season.ga)) if season != '2026-27']
+    relation_type="finished_in", description=f"{team} finished the {season} season at the {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_season.team), list(end_of_season.season), list(end_of_season['rank']), list(end_of_season.points), list(end_of_season.gd), list(end_of_season.gf), list(end_of_season.ga)) if season != '2026-27']
 
 current_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="currently_in", description=f"{team} finished the {season} season at the {rank} out of 20 with {points} (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_season.team), list(end_of_season.season), list(end_of_season['rank']), list(end_of_season.points), list(end_of_season.gd), list(end_of_season.gf), list(end_of_season.ga)) if season == '2026-27']
+    relation_type="currently_in", description=f"{team} is currently at the {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}) for the current {season} season.") for team, season, rank, points, gd, gf, ga in zip(list(end_of_season.team), list(end_of_season.season), list(end_of_season['rank']), list(end_of_season.points), list(end_of_season.gd), list(end_of_season.gf), list(end_of_season.ga)) if season == '2026-27']
 
 # Start the system of the team
 system = ActorSystem()
@@ -133,8 +138,8 @@ kg = system.proxy_ask(addr, KnowledgeGraphActor)
 team_entity_description = ""
 kg.update_graph(ManageGraph(
     create_entities=team_entities+season_entities,
-    create_relations=win_relations+relegation_relations+finish_relations,
-    #create_relations=win_relations+relegation_relations+cl_qual_relations+finish_relations,
+    create_relations=win_relations+relegation_relations+finish_relations+current_relations,
+    #create_relations=win_relations+relegation_relations+cl_qual_relations+finish_relations+current_relations,
 ))
 view = kg.get_graph(GetGraphQuery())          # view.entities, view.relations
 print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
