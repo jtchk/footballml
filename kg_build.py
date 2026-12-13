@@ -102,10 +102,21 @@ team_entities = [EntityCreate(name=team, entity_type="Team", description="..") f
 seasons = end_of_season['season'].unique()
 season_entities = [EntityCreate(name=season, entity_type="Season", description="..") for season in seasons]
 
-print(end_of_season.to_string())
-winners = end_of_season.loc[end_of_season.rank == 1]
-print(winners.to_string())
+winners = end_of_season.loc[end_of_season['rank'] == 1]
+win_relations = [RelationCreate(from_entity=team, to_entity=season,
+    relation_type="finished_in", description="...") for team, season in list(zip(winners.team, winners.season))]
 
+relegates = end_of_season.loc[end_of_season['rank'] >= 18]
+relegation_relations = [RelationCreate(from_entity=team, to_entity=season,
+    relation_type="relegated_in", description="...") for team, season in list(zip(relegates.team, relegates.season))]
+
+cl_qualifiers = end_of_season.loc[end_of_season['rank'] <= 4]
+cl_qual_relations = [RelationCreate(from_entity=team, to_entity=season,
+    relation_type="qualified_for_CL_in", description="...") for team, season in list(zip(cl_qualifiers.team, cl_qualifiers.season))]
+
+
+finish_relations = [RelationCreate(from_entity=team, to_entity=season,
+    relation_type="finished_in", description="...") for team, season in list(zip(end_of_season.team, end_of_season.season))]
 
 # Start the system of the team
 system = ActorSystem()
@@ -119,16 +130,7 @@ kg = system.proxy_ask(addr, KnowledgeGraphActor)
 team_entity_description = ""
 kg.update_graph(ManageGraph(
     create_entities=team_entities+season_entities,
-    create_relations=[
-        RelationCreate(from_entity="Liverpool", to_entity="2024-25",
-                                     relation_type="finished_in", description="..."),
-        RelationCreate(from_entity="Liverpool", to_entity="2024-25",
-                                     relation_type="won_championship_in", description="..."),
-        RelationCreate(from_entity="Liverpool", to_entity="2024-25",
-                                     relation_type="qualified_for_CL_in", description="..."),
-        RelationCreate(from_entity="Liverpool", to_entity="2024-25",
-                                     relation_type="relegated_in", description="...")
-        ],
+    create_relations=win_relations+relegation_relations+cl_qual_relations+finish_relations,
 ))
 view = kg.get_graph(GetGraphQuery())          # view.entities, view.relations
 print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
