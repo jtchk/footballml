@@ -110,8 +110,8 @@ for season in seasons:
     relegated_teams = ','.join(relegated_teams.team)
 
     if season == '2026-27':
-        matches = end_of_season.loc[end_of_season['rank']==1].played.iloc[0]
-        season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} currently in 1st place and the three teams in danger of relegation are {relegated_teams} after {matches} matches of 38 matches played.", is_root=True))
+        matches = int(end_of_season.loc[end_of_season['rank']==1].played.iloc[0])
+        season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} currently in 1st place and the three teams in the relegation places are {relegated_teams} after {matches} matches of 38 matches played.", is_root=True))
     else:
         season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} won the title and the three relegated teams were {relegated_teams}.", is_root=True))
 
