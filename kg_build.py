@@ -100,7 +100,7 @@ end_of_season['rank'] = end_of_season.groupby('season').cumcount() + 1
 teams = end_of_season['team'].unique()
 team_entities = [EntityCreate(name=team, entity_type="Team", description="..") for team in teams]
 seasons = end_of_season['season'].unique()
-season_entities = [EntityCreate(name=season, entity_type="Season", description="..") for season in seasons]
+season_entities = [EntityCreate(name=season, entity_type="Season", description="..", is_root=True) for season in seasons]
 
 winners = end_of_season.loc[end_of_season['rank'] == 1]
 win_relations = [RelationCreate(from_entity=team, to_entity=season,
