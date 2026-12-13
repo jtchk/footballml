@@ -93,45 +93,46 @@ long = pd.concat([home, away]).sort_values(['team','Date'])
 # now we have access to the points per game, the end-of-season standing is calculated
 long_added_points = (long.groupby(['season', 'team'], as_index=False).agg(played=('match_id', 'size'), points=('points', 'sum'), gf=('gf', 'sum'), ga=('ga', 'sum')))
 long_added_points['gd'] = long_added_points.gf - long_added_points.ga
-end_of_season = long_added_points.sort_values(['season', 'points', 'gd', 'gf'], ascending=[True, False, False, False])
-end_of_season['rank'] = end_of_season.groupby('season').cumcount() + 1
+end_of_seasons = long_added_points.sort_values(['season', 'points', 'gd', 'gf'], ascending=[True, False, False, False])
+end_of_seasons['rank'] = end_of_seasons.groupby('season').cumcount() + 1
 
-print(end_of_season.to_string())
+print(end_of_seasons.to_string())
 
-team_entities = [EntityCreate(name=team, entity_type="Team", description=f"Premier League team {team}") for team in end_of_season['team'].unique()]
+team_entities = [EntityCreate(name=team, entity_type="Team", description=f"Premier League team {team}") for team in end_of_seasons['team'].unique()]
 
-seasons = end_of_season['season'].unique()
+seasons = end_of_seasons['season'].unique()
 season_entities = []
 for season in seasons:
-    print(end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)].team.items)
+    end_of_season = end_of_seasons.loc[end_of_seasons['season']==season]
+
+    win_team = end_of_season.loc[end_of_season['rank']==1].team.iloc[0]
+    relegated_teams = end_of_season.loc[end_of_season['rank']>=18]
+    relegated_teams = ','.join(relegated_teams.team)
+
     if season == '2026-27':
-        win_team = end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)].team.items
-        relegated_teams = list(end_of_season.loc[(end_of_season['rank']>=18) & (end_of_season['season']==season)].team)
-        matches = end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)].played.items
-        season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} currently in 1st place and the three teams in danger of relegation are {relegated_teams} after {matches} matches played.", is_root=True))
+        matches = end_of_season.loc[end_of_season['rank']==1].played.iloc[0]
+        season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} currently in 1st place and the three teams in danger of relegation are {relegated_teams} after {matches} matches of 38 matches played.", is_root=True))
     else:
-        win_team = end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)].items
-        relegated_teams = list(end_of_season.loc[(end_of_season['rank']>=18) & (end_of_season['season']==season)])
         season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} won the title and the three relegated teams were {relegated_teams}.", is_root=True))
 
-winners = end_of_season.loc[end_of_season['rank'] == 1]
+winners = end_of_seasons.loc[end_of_seasons['rank'] == 1]
 win_relations = [RelationCreate(from_entity=team, to_entity=season,
     relation_type="champions_in", description=f"{team} won the Premier League title of the {season} season !") for team, season in list(zip(winners.team, winners.season)) if season != '2026-27']
 
-relegates = end_of_season.loc[end_of_season['rank'] >= 18]
+relegates = end_of_seasons.loc[end_of_seasons['rank'] >= 18]
 relegation_relations = [RelationCreate(from_entity=team, to_entity=season,
     relation_type="relegated_in", description=f"{team} was relegated in the Premier League season {season} (finished 18th or below).") for team, season in list(zip(relegates.team, relegates.season)) if season != '2026-27']
 
-#cl_qualifiers = end_of_season.loc[end_of_season['rank'] <= 4]
+#cl_qualifiers = end_of_seasons.loc[end_of_seasons['rank'] <= 4]
 #cl_qual_relations = [RelationCreate(from_entity=team, to_entity=season,
 #    relation_type="qualified_for_CL_in", description=f"{team} qualified automatically for the Champions League next season (finished 4th or above).") for team, season in list(zip(cl_qualifiers.team, cl_qualifiers.season)) if season != '2026-27']
 
 
 finish_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="finished_in", description=f"{team} finished the {season} season at the {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_season.team), list(end_of_season.season), list(end_of_season['rank']), list(end_of_season.points), list(end_of_season.gd), list(end_of_season.gf), list(end_of_season.ga)) if season != '2026-27']
+    relation_type="finished_in", description=f"{team} finished the {season} season at the {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season != '2026-27']
 
 current_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="currently_in", description=f"{team} is currently at the {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}) for the current {season} season.") for team, season, rank, points, gd, gf, ga in zip(list(end_of_season.team), list(end_of_season.season), list(end_of_season['rank']), list(end_of_season.points), list(end_of_season.gd), list(end_of_season.gf), list(end_of_season.ga)) if season == '2026-27']
+    relation_type="currently_in", description=f"{team} is currently at the {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}) for the current {season} season.") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season == '2026-27']
 
 # Start the system of the team
 system = ActorSystem()
