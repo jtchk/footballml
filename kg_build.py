@@ -103,9 +103,16 @@ team_entities = [EntityCreate(name=team, entity_type="Team", description=f"Premi
 seasons = end_of_season['season'].unique()
 season_entities = []
 for season in seasons:
-    win_team = end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)]
-    relegated_teams = end_of_season.loc[(end_of_season['rank']>=18) & (end_of_season['season']==season)]
-    season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} won the title and the three relegated teams were {relegated_teams}", is_root=True))
+    print(end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)].team.items)
+    if season == '2026-27':
+        win_team = end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)].team.items
+        relegated_teams = list(end_of_season.loc[(end_of_season['rank']>=18) & (end_of_season['season']==season)].team)
+        matches = end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)].played.items
+        season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} currently in 1st place and the three teams in danger of relegation are {relegated_teams} after {matches} matches played.", is_root=True))
+    else:
+        win_team = end_of_season.loc[(end_of_season['rank']==1) & (end_of_season['season']==season)].items
+        relegated_teams = list(end_of_season.loc[(end_of_season['rank']>=18) & (end_of_season['season']==season)])
+        season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} won the title and the three relegated teams were {relegated_teams}.", is_root=True))
 
 winners = end_of_season.loc[end_of_season['rank'] == 1]
 win_relations = [RelationCreate(from_entity=team, to_entity=season,
