@@ -95,11 +95,16 @@ long_added_points = (long.groupby(['season', 'team'], as_index=False).agg(played
 long_added_points['gd'] = long_added_points.gf - long_added_points.ga
 end_of_season = long_added_points.sort_values(['season', 'points', 'gd', 'gf'], ascending=[True, False, False, False])
 end_of_season['rank'] = end_of_season.groupby('season').cumcount() + 1
+
+
+teams = end_of_season['team'].unique()
+team_entities = [EntityCreate(name=team, entity_type="Team", description="..") for team in teams]
+seasons = end_of_season['season'].unique()
+season_entities = [EntityCreate(name=season, entity_type="Season", description="..") for season in seasons]
+
 print(end_of_season.to_string())
-
-
-
-
+winners = end_of_season.loc[end_of_season.rank == 1]
+print(winners.to_string())
 
 
 # Start the system of the team
@@ -113,52 +118,7 @@ kg = system.proxy_ask(addr, KnowledgeGraphActor)
 
 team_entity_description = ""
 kg.update_graph(ManageGraph(
-    create_entities=[
-        EntityCreate(name="Arsenal", entity_type="Team", description="..."),
-        EntityCreate(name="Aston Villa", entity_type="Team", description="..."),
-        EntityCreate(name="Bournemouth", entity_type="Team", description="..."),
-        EntityCreate(name="Brentford", entity_type="Team", description="..."),
-        EntityCreate(name="Brighton", entity_type="Team", description="..."),
-        EntityCreate(name="Burnley", entity_type="Team", description="..."),
-        EntityCreate(name="Cardiff", entity_type="Team", description="..."),
-        EntityCreate(name="Chelsea", entity_type="Team", description="..."),
-        EntityCreate(name="Coventry", entity_type="Team", description="..."),
-        EntityCreate(name="Crystal Palace", entity_type="Team", description="..."),
-        EntityCreate(name="Everton", entity_type="Team", description="..."),
-        EntityCreate(name="Fulham", entity_type="Team", description="..."),
-        EntityCreate(name="Huddersfield", entity_type="Team", description="..."),
-        EntityCreate(name="Hull", entity_type="Team", description="..."),
-        EntityCreate(name="Ipswich", entity_type="Team", description="..."),
-        EntityCreate(name="Leeds", entity_type="Team", description="..."),
-        EntityCreate(name="Leicester", entity_type="Team", description="..."),
-        EntityCreate(name="Liverpool", entity_type="Team", description="..."),
-        EntityCreate(name="Luton", entity_type="Team", description="..."),
-        EntityCreate(name="Man City", entity_type="Team", description="..."),
-        EntityCreate(name="Man United", entity_type="Team", description="..."),
-        EntityCreate(name="Newcastle", entity_type="Team", description="..."),
-        EntityCreate(name="Norwich", entity_type="Team", description="..."),
-        EntityCreate(name="Nott'm Forest", entity_type="Team", description="..."),
-        EntityCreate(name="Sheffield United", entity_type="Team", description="..."),
-        EntityCreate(name="Southampton", entity_type="Team", description="..."),
-        EntityCreate(name="Stoke", entity_type="Team", description="..."),
-        EntityCreate(name="Sunderland", entity_type="Team", description="..."),
-        EntityCreate(name="Swansea", entity_type="Team", description="..."),
-        EntityCreate(name="Tottenham", entity_type="Team", description="..."),
-        EntityCreate(name="Watford", entity_type="Team", description="..."),
-        EntityCreate(name="West Brom", entity_type="Team", description="..."),
-        EntityCreate(name="West Ham", entity_type="Team", description="..."),
-        EntityCreate(name="Wolves", entity_type="Team", description="..."),
-        EntityCreate(name="2017-18", entity_type="Season", description="...", is_root=True),
-        EntityCreate(name="2018-19", entity_type="Season", description="...", is_root=True),
-        EntityCreate(name="2019-20", entity_type="Season", description="...", is_root=True),
-        EntityCreate(name="2020-21", entity_type="Season", description="...", is_root=True),
-        EntityCreate(name="2021-22", entity_type="Season", description="...", is_root=True),
-        EntityCreate(name="2022-23", entity_type="Season", description="...", is_root=True),
-        EntityCreate(name="2023-24", entity_type="Season", description="...", is_root=True),
-        EntityCreate(name="2024-25", entity_type="Season", description="...", is_root=True),
-        EntityCreate(name="2025-26", entity_type="Season", description="...", is_root=True),
-        EntityCreate(name="2026-27", entity_type="Season", description="...", is_root=True),
-        ],
+    create_entities=team_entities+season_entities,
     create_relations=[
         RelationCreate(from_entity="Liverpool", to_entity="2024-25",
                                      relation_type="finished_in", description="..."),
