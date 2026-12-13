@@ -74,13 +74,13 @@ def get_season(row):
     return row
 
 total_df = total_df.apply(get_season, axis='columns')
+print(total_df.head())
 
 # one row per team per match (home view + away view), neutral gf/ga schema
 def side(df, team, opp, season, gf, ga, shots, sot, venue, pts_map):
     s = df.rename(columns={team:'team', opp:'opponent', season:'season', gf:'gf', ga:'ga',
                            shots:'shots', sot:'sot'})[
-        ['match_id','Date','team','gf','ga','shots','sot','FTR']].copy()
-    s['season'] = season
+        ['match_id','Date','team','season','gf','ga','shots','sot','FTR']].copy()
     s['points'] = s['FTR'].map(pts_map)
     s['venue'] = venue
     return s
@@ -89,6 +89,7 @@ home = side(total_df, 'HomeTeam','AwayTeam','Season','FTHG','FTAG','HS','HST','H
 away = side(total_df, 'AwayTeam','HomeTeam','Season','FTAG','FTHG','AS','AST','A', {'A':3,'D':1,'H':0})
 long = pd.concat([home, away]).sort_values(['team','Date'])
 
+print(long.head())
 # Start the system of the team
 system = ActorSystem()
 
@@ -135,7 +136,6 @@ kg.update_graph(ManageGraph(
         EntityCreate(name="West Brom", entity_type="Team", description="..."),
         EntityCreate(name="West Ham", entity_type="Team", description="..."),
         EntityCreate(name="Wolves", entity_type="Team", description="..."),
-        EntityCreate(name="2016-17", entity_type="Season", description="...", is_root=True),
         EntityCreate(name="2017-18", entity_type="Season", description="...", is_root=True),
         EntityCreate(name="2018-19", entity_type="Season", description="...", is_root=True),
         EntityCreate(name="2019-20", entity_type="Season", description="...", is_root=True),
@@ -145,6 +145,7 @@ kg.update_graph(ManageGraph(
         EntityCreate(name="2023-24", entity_type="Season", description="...", is_root=True),
         EntityCreate(name="2024-25", entity_type="Season", description="...", is_root=True),
         EntityCreate(name="2025-26", entity_type="Season", description="...", is_root=True),
+        EntityCreate(name="2026-27", entity_type="Season", description="...", is_root=True),
         ],
     create_relations=[
         RelationCreate(from_entity="Liverpool", to_entity="2024-25",
