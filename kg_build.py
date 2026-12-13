@@ -104,7 +104,7 @@ season_entities = [EntityCreate(name=season, entity_type="Season", description="
 
 winners = end_of_season.loc[end_of_season['rank'] == 1]
 win_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="finished_in", description="...") for team, season in list(zip(winners.team, winners.season))]
+    relation_type="champions_in", description="...") for team, season in list(zip(winners.team, winners.season))]
 
 relegates = end_of_season.loc[end_of_season['rank'] >= 18]
 relegation_relations = [RelationCreate(from_entity=team, to_entity=season,
