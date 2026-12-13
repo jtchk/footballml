@@ -98,25 +98,25 @@ end_of_season['rank'] = end_of_season.groupby('season').cumcount() + 1
 
 
 teams = end_of_season['team'].unique()
-team_entities = [EntityCreate(name=team, entity_type="Team", description="..") for team in teams]
+team_entities = [EntityCreate(name=team, entity_type="Team", description="Premier League team {team}") for team in teams]
 seasons = end_of_season['season'].unique()
-season_entities = [EntityCreate(name=season, entity_type="Season", description="..", is_root=True) for season in seasons]
+season_entities = [EntityCreate(name=season, entity_type="Season", description="Premier League season {season}", is_root=True) for season in seasons]
 
 winners = end_of_season.loc[end_of_season['rank'] == 1]
 win_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="champions_in", description="...") for team, season in list(zip(winners.team, winners.season)) if season != '2026-27']
+    relation_type="champions_in", description="{team} won the Premier League title of the {season} season !") for team, season in list(zip(winners.team, winners.season)) if season != '2026-27']
 
 relegates = end_of_season.loc[end_of_season['rank'] >= 18]
 relegation_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="relegated_in", description="...") for team, season in list(zip(relegates.team, relegates.season)) if season != '2026-27']
+    relation_type="relegated_in", description="{team} was relegated in the Premier League season {season} (finished 18th or below).") for team, season in list(zip(relegates.team, relegates.season)) if season != '2026-27']
 
 #cl_qualifiers = end_of_season.loc[end_of_season['rank'] <= 4]
 #cl_qual_relations = [RelationCreate(from_entity=team, to_entity=season,
-#    relation_type="qualified_for_CL_in", description="...") for team, season in list(zip(cl_qualifiers.team, cl_qualifiers.season)) if season != '2026-27']
+#    relation_type="qualified_for_CL_in", description="{team} qualified automatically for the Champions League next season (finished 4th or above).") for team, season in list(zip(cl_qualifiers.team, cl_qualifiers.season)) if season != '2026-27']
 
 
 finish_relations = [RelationCreate(from_entity=team, to_entity=season,
-    relation_type="finished_in", description="...") for team, season in list(zip(end_of_season.team, end_of_season.season))]
+    relation_type="finished_in", description="{team} finished the {season} season at the {rank}th place.") for team, season, rank in zip(list(end_of_season.team), list(end_of_season.season), list(end_of_season.rank))]
 
 # Start the system of the team
 system = ActorSystem()
