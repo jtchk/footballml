@@ -157,7 +157,7 @@ try:
     if len(view.entities) != len(all_entities):
         raise RuntimeError(f"entities: sent {len(all_entities)}, graph holds {len(view.entities)}")
     if len(view.relations) != len(all_relations):
-        raise RuntimeError(f"relations: sent {len(all_relations)}, graph holds {len(view.relations)}"
+        raise RuntimeError(f"relations: sent {len(all_relations)}, graph holds {len(view.relations)}")
 
     print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
     print(kg.search(SearchQuery(query="Liverpool", mode="keyword", include_neighbors=True, find_paths=True)))
