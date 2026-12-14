@@ -1,8 +1,10 @@
 
-from akgentic.core import ActorSystem, Orchestrator
+from akgentic.core import ActorSystem, Orchestrator, BaseConfig
 
 import kg_build
 import pandas as pd
+
+from kg_agent import knowledge_graph_actor_card
 
 # load csv files of football games by year
 data_dict = {}
@@ -25,20 +27,22 @@ system = ActorSystem()
 
 try:
     # create the knwoledge graph actor proxy
-    addr = system.createActor(
-        KnowledgeGraphActor,
-        config=KnowledgeGraphConfig(name="#KG", role="KG", vector_store=None),  # no embeddings
+    orchestrator_addr = system.createActor(
+        Orchestrator, config=BaseConfig(name="@Orchestrator", role="Orchestrator"),
     )
-    kg = system.proxy_ask(addr, KnowledgeGraphActor)
+    orchestrator_proxy = orchestrator.proxy_ask(orchestrator_addr, Orchestrator)
+
+    kgAkgent_addr = orchestrator_proxy.createActor(BaseActor, config=knowledge_graph_actor_card.get_config_copy())
+    kgAkgent_proxy = system.proxy_ask(kgAkgent_addr, BaseAgent)
 
     # update the knowledge graph with generated entities and relations
-    kg.update_graph(ManageGraph(
+    kgAkgent_proxy.update_graph(ManageGraph(
         create_entities=all_entities,
         create_relations=all_relations,
     ))
 
     # view the updated knowledge graph
-    view = kg.get_graph(GetGraphQuery())          # view.entities, view.relations
+    view = kgAkgent_proxy.get_graph(GetGraphQuery())          # view.entities, view.relations
 
     # raise errors if the number of entities and relations do not match
     if len(view.entities) != len(all_entities):
@@ -46,8 +50,8 @@ try:
     if len(view.relations) != len(all_relations):
         raise RuntimeError(f"relations: sent {len(all_relations)}, graph holds {len(view.relations)}")
 
-    print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
-    print(kg.search(SearchQuery(query="Liverpool", mode="keyword", include_neighbors=True, find_paths=True)))
+    print(kgAkgent_proxy.search(SearchQuery(query="Liverpool", mode="keyword")))
+    print(kgAkgent_proxy.search(SearchQuery(query="Liverpool", mode="keyword", include_neighbors=True, find_paths=True)))
 
 finally:
     system.shutdown()
