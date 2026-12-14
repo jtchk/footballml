@@ -130,26 +130,10 @@ if __name__ == '__main__':
 
     # load csv files of football games by year
     data_dict = {}
-    df_pl_2017 = pd.read_csv('football_data_uk/premier_league_results_2017.csv')
-    data_dict['2017']=df_pl_2017
-    df_pl_2018 = pd.read_csv('football_data_uk/premier_league_results_2018.csv')
-    data_dict['2018']=df_pl_2018
-    df_pl_2019 = pd.read_csv('football_data_uk/premier_league_results_2019.csv')
-    data_dict['2019']=df_pl_2019
-    df_pl_2020 = pd.read_csv('football_data_uk/premier_league_results_2020.csv')
-    data_dict['2020']=df_pl_2020
-    df_pl_2021 = pd.read_csv('football_data_uk/premier_league_results_2021.csv')
-    data_dict['2021']=df_pl_2021
-    df_pl_2022 = pd.read_csv('football_data_uk/premier_league_results_2022.csv')
-    data_dict['2022']=df_pl_2022
-    df_pl_2023 = pd.read_csv('football_data_uk/premier_league_results_2023.csv')
-    data_dict['2023']=df_pl_2023
-    df_pl_2024 = pd.read_csv('football_data_uk/premier_league_results_2024.csv')
-    data_dict['2024']=df_pl_2024
-    df_pl_2025 = pd.read_csv('football_data_uk/premier_league_results_2025.csv')
-    data_dict['2025']=df_pl_2025
-    df_pl_2026 = pd.read_csv('football_data_uk/premier_league_results_2026.csv')
-    data_dict['2026']=df_pl_2026
+    years_range = range(2017, 2027)
+    for year in years_range:
+        data_file = f'football_data_uk/premier_league_results_{year}.csv'
+        data_dict[str(year)] = pd.read_csv(data_file)
 
 
     # keep only relevant informations from dataframes (remove betting odds)
