@@ -32,11 +32,12 @@ system = ActorSystem()
 
 try:
     # create the knwoledge graph actor proxy
-    orchestrator_addr = system.getChildrenOrCreate(
+    orchestrator_addr = system.createActor(
         Orchestrator, config=BaseConfig(name="@Orchestrator", role="Orchestrator"),
     )
     orchestrator_proxy = system.proxy_ask(orchestrator_addr, Orchestrator)
 
+    knowledge_graph_actor_card.get_agent_class()
     kgAkgent_addr = orchestrator_proxy.createActor(BaseActor, config=knowledge_graph_actor_card.get_config_copy())
     kgAkgent_proxy = system.proxy_ask(kgAkgent_addr, BaseAgent)
 
