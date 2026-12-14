@@ -1,5 +1,6 @@
 
 from akgentic.core import ActorSystem, Orchestrator, BaseConfig
+from akgentic.agent import BaseAgent
 from akgentic.tool.knowledge_graph.models import (
     ManageGraph,
     GetGraphQuery,
@@ -37,8 +38,9 @@ try:
     )
     orchestrator_proxy = system.proxy_ask(orchestrator_addr, Orchestrator)
 
-    knowledge_graph_actor_card.get_agent_class()
-    kgAkgent_addr = orchestrator_proxy.createActor(BaseActor, config=knowledge_graph_actor_card.get_config_copy())
+    orchestrator_proxy.register_agent_profiles([knowledge_graph_actor_card])
+
+    kgAkgent_addr = orchestrator_proxy.createActor(BaseAgent, config=knowledge_graph_actor_card.get_config_copy())
     kgAkgent_proxy = system.proxy_ask(kgAkgent_addr, BaseAgent)
 
     # update the knowledge graph with generated entities and relations
