@@ -1,5 +1,10 @@
 
 from akgentic.core import ActorSystem, Orchestrator, BaseConfig
+from akgentic.tool.knowledge_graph.models import (
+    ManageGraph,
+    GetGraphQuery,
+    SearchQuery,
+)
 
 import kg_build
 import pandas as pd
@@ -27,10 +32,10 @@ system = ActorSystem()
 
 try:
     # create the knwoledge graph actor proxy
-    orchestrator_addr = system.createActor(
+    orchestrator_addr = system.getChildrenOrCreate(
         Orchestrator, config=BaseConfig(name="@Orchestrator", role="Orchestrator"),
     )
-    orchestrator_proxy = orchestrator.proxy_ask(orchestrator_addr, Orchestrator)
+    orchestrator_proxy = system.proxy_ask(orchestrator_addr, Orchestrator)
 
     kgAkgent_addr = orchestrator_proxy.createActor(BaseActor, config=knowledge_graph_actor_card.get_config_copy())
     kgAkgent_proxy = system.proxy_ask(kgAkgent_addr, BaseAgent)
