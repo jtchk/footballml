@@ -30,12 +30,12 @@ def get_season(row):
     return row
 
 
-def get_entities_from_csv(data_dict, rel_cols):
+def get_entities_from_csv(dict_csv, keep_cols):
 
     # keep only the relevant columns of each dataframe
     data_dict_short = {}
-    for year, df in data_dict.items():
-        data_dict_short[year] = df.loc[:, rel_cols]
+    for year, df in dict_csv.items():
+        data_dict_short[year] = df.loc[:, keep_cols]
 
     total_df = pd.concat(data_dict_short.values())
 
