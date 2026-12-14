@@ -53,15 +53,15 @@ try:
     kgAkgent_proxy = system.proxy_ask(kgAkgent_addr, BaseAgent)
 
     # get access to the knowledge graph actor created above by its name
-    kgActor_addr = orchestrator.getChildrenOrCreate(
+    kgActor_addr = orchestrator_proxy.getChildrenOrCreate(
         KnowledgeGraphActor,
-        config=BaseConfig(name=KG_ACTOR_NAME, role=KG_ACTOR_ROLE),
+        config=KnowledgeGraphConfig(name=KG_ACTOR_NAME, role=KG_ACTOR_ROLE),
     )
     kgActor_proxy = system.proxy_ask(kgActor_addr, KnowledgeGraphActor)
 
     # create the human proxy to ask for user queries to submit to the knowledge graph agent
     human_addr = orchestrator_proxy.createActor(
-        HumanProxy, config=BaseConfig(name="@Human", role"Human")
+        HumanProxy, config=BaseConfig(name="@Human", role="Human")
     )
     human_proxy = system.proxy_ask(human_addr, HumanProxy)
 
@@ -79,7 +79,29 @@ try:
         raise RuntimeError(f"entities: sent {len(all_entities)}, graph holds {len(view.entities)}")
     if len(view.relations) != len(all_relations):
         raise RuntimeError(f"relations: sent {len(all_relations)}, graph holds {len(view.relations)}")
+    print(f"graph ready: {len(view.entities)} entities, {len(view.relations)} relations.\n")
 
+    # ask the agent, in words, until a blank line
+    print("Ask about the Premier League, 2017-18 to 2026-27. Blank line to quit.\n")
+    while True:
+        try:
+            question = input("your question > ").strip()
+        except EOFError:          # piped input ran out
+            break
+        if not question:
+            break
+
+        message = AgentMessage(
+            content=question,
+            sender=human_addr,
+            recipient=agent_addr,
+            type="request",
+        )
+        try:
+            print(f"\n@KnowledgeGrapher > {agent_proxy.act(message, str)}")
+        except Exception as exc:
+            # a model error or a usage limit should not cost you the graph
+            print(f"\n[error] {type(exc).__name__}: {exc}")
 
 finally:
     system.shutdown()
