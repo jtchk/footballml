@@ -1,15 +1,21 @@
 
+# load necessary akgentic modules
 from akgentic.core import ActorSystem, Orchestrator, BaseConfig
-from akgentic.agent import BaseAgent
-from akgentic.tool.knowledge_graph.models import (
-    ManageGraph,
-    GetGraphQuery,
-    SearchQuery,
+from akgentic.agent import BaseAgent, HumanProxy
+from akgentic.agent.messages import AgentMessage
+from akgentic.tool.knowledge_graph.kg_actor import (
+    KnowledgeGraphActor,
+    KnowledgeGraphConfig,
+    KG_ACTOR_NAME,
+    KG_ACTOR_ROLE,
 )
+from akgentic.tool.knowledge_graph.models import ManageGraph, GetGraphQuery
 
+# load the functions giving the list of entities and relations from the CSV files
 import kg_build
 import pandas as pd
 
+# load the custom knwoledge graph tool card for the agent
 from kg_agent import knowledge_graph_actor_card
 
 # load csv files of football games by year
@@ -32,25 +38,41 @@ all_entities, all_relations = kg_build.get_entities_from_csv(data_dict, rel_cols
 system = ActorSystem()
 
 try:
-    # create the knwoledge graph actor proxy
+    # create the orchestrator and use its proxy to create children (agent and actors)
     orchestrator_addr = system.createActor(
         Orchestrator, config=BaseConfig(name="@Orchestrator", role="Orchestrator"),
     )
     orchestrator_proxy = system.proxy_ask(orchestrator_addr, Orchestrator)
 
-    orchestrator_proxy.register_agent_profiles([knowledge_graph_actor_card])
-
-    kgAkgent_addr = orchestrator_proxy.createActor(BaseAgent, config=knowledge_graph_actor_card.get_config_copy())
+    # create the knowledge graph agent
+    # by using the tool card, KnowledgeGraphTool.observer() runs
+    # a KnowledgeGraphActor is created automatically by the orchestrator via getChildrenOrCreate()
+    kgAkgent_addr = orchestrator_proxy.createActor(
+        BaseAgent, config=knowledge_graph_actor_card.get_config_copy()
+    )
     kgAkgent_proxy = system.proxy_ask(kgAkgent_addr, BaseAgent)
 
-    # update the knowledge graph with generated entities and relations
-    kgAkgent_proxy.update_graph(ManageGraph(
+    # get access to the knowledge graph actor created above by its name
+    kgActor_addr = orchestrator.getChildrenOrCreate(
+        KnowledgeGraphActor,
+        config=BaseConfig(name=KG_ACTOR_NAME, role=KG_ACTOR_ROLE),
+    )
+    kgActor_proxy = system.proxy_ask(kgActor_addr, KnowledgeGraphActor)
+
+    # create the human proxy to ask for user queries to submit to the knowledge graph agent
+    human_addr = orchestrator_proxy.createActor(
+        HumanProxy, config=BaseConfig(name="@Human", role"Human")
+    )
+    human_proxy = system.proxy_ask(human_addr, HumanProxy)
+
+    # update the knowledge graph with generated entities and relations via the actor
+    kgActor_proxy.update_graph(ManageGraph(
         create_entities=all_entities,
         create_relations=all_relations,
     ))
 
     # view the updated knowledge graph
-    view = kgAkgent_proxy.get_graph(GetGraphQuery())          # view.entities, view.relations
+    view = kgActor_proxy.get_graph(GetGraphQuery())          # view.entities, view.relations
 
     # raise errors if the number of entities and relations do not match
     if len(view.entities) != len(all_entities):
@@ -58,8 +80,6 @@ try:
     if len(view.relations) != len(all_relations):
         raise RuntimeError(f"relations: sent {len(all_relations)}, graph holds {len(view.relations)}")
 
-    print(kgAkgent_proxy.search(SearchQuery(query="Liverpool", mode="keyword")))
-    print(kgAkgent_proxy.search(SearchQuery(query="Liverpool", mode="keyword", include_neighbors=True, find_paths=True)))
 
 finally:
     system.shutdown()
