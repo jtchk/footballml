@@ -10,7 +10,7 @@ from akgentic.tool.core.channels import Channels
 from akgentic.tool.knowledge_graph.kg_tool import GetGraph
 
 knowledge_graph_actor_card = AgentCard(
-        description = "Knowledge graph generator",
+        description = "Knowledge graph parser",
         #skills="",
         agent_class="akgentic.agent.BaseAgent",
         config=AgentConfig(
