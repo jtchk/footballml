@@ -116,6 +116,138 @@ def get_entities_from_csv(dict_csv, keep_cols):
     # return the list of entities and relations
     return all_entities, all_relations
 
+# ----------------------------------------------------------------------
+# Drawing readable slices of the graph as Graphviz DOT (and SVG if `dot` exists)
+# ----------------------------------------------------------------------
+
+season_colour = "#1f3a5f"
+team_colour = "#4a7ba7"
+edge_colour = "#888888"
+highlight_colour = "#b03030"
+
+
+def _esc(text):
+    return text.replace('"', '\\"')
+
+
+def _rank_from(description):
+    """Pull the rank out of a finished_in / currently_in description, else None."""
+    for marker in ("the position ", "position "):
+        if marker in description:
+            tail = description.split(marker, 1)[1].split()[0]
+            if tail.isdigit():
+                return int(tail)
+    return None
+
+
+def _write_dot(lines, name, out_dir):
+    """Render the DOT source to <out_dir>/<name>.png, keeping no .dot behind.
+
+    Falls back to leaving the .dot in place if the `dot` binary is unavailable.
+    """
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+
+    os.makedirs(out_dir, exist_ok=True)
+    source = "\n".join(lines) + "\n"
+
+    if not shutil.which("dot"):
+        fallback = os.path.join(out_dir, f"{name}.dot")
+        with open(fallback, "w", encoding="utf-8") as handle:
+            handle.write(source)
+        print(f"wrote {fallback} (install graphviz to render it to PNG)")
+        return
+
+    png = os.path.join(out_dir, f"{name}.png")
+    with tempfile.NamedTemporaryFile("w", suffix=".dot", delete=False,
+                                     encoding="utf-8") as handle:
+        handle.write(source)
+        tmp = handle.name
+    try:
+        subprocess.run(["dot", "-Tpng", "-Gdpi=150", tmp, "-o", png], check=True)
+    finally:
+        os.unlink(tmp)
+    print(f"wrote {png}")
+
+
+
+def draw_season(relations, season, out_dir, name=None):
+    """One season: its twenty clubs, ordered by finishing position."""
+    name = name or f"season_{season}"
+    edges = [r for r in relations
+             if r.to_entity == season
+             and r.relation_type in ("finished_in", "currently_in")]
+    if not edges:
+        raise ValueError(f"no relations found for season {season!r}")
+
+    titles = {r.from_entity for r in relations
+              if r.to_entity == season and r.relation_type == "champions_in"}
+    relegated = {r.from_entity for r in relations
+                 if r.to_entity == season and r.relation_type == "relegated_in"}
+
+    lines = [
+        "digraph season {",
+        "  rankdir=LR;",
+        '  bgcolor="white";',
+        '  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10];',
+        '  edge [fontname="Helvetica", fontsize=8];',
+        f'  "{_esc(season)}" [shape=ellipse, fillcolor="{season_colour}", '
+        f'fontcolor="white", fontsize=14];',
+    ]
+    for r in sorted(edges, key=lambda r: _rank_from(r.description or "") or 99):
+        rank = _rank_from(r.description or "")
+        label = f"{rank}. {r.from_entity}" if rank else r.from_entity
+        if r.from_entity in titles:
+            fill, font = highlight_colour, "white"
+        elif r.from_entity in relegated:
+            fill, font = "#d8d8d8", "black"
+        else:
+            fill, font = team_colour, "white"
+        lines.append(f'  "{_esc(r.from_entity)}" [label="{_esc(label)}", '
+                     f'fillcolor="{fill}", fontcolor="{font}"];')
+        lines.append(f'  "{_esc(r.from_entity)}" -> "{_esc(season)}" '
+                     f'[color="{edge_colour}"];')
+    lines.append("}")
+    _write_dot(lines, name, out_dir)
+
+
+def draw_club(relations, club, out_dir, name=None):
+    """One club across every season it appears in, with its position each time."""
+    name = name or f"club_{club.lower().replace(' ', '_')}"
+    edges = [r for r in relations if r.from_entity == club]
+    if not edges:
+        raise ValueError(f"no relations found for club {club!r}")
+
+    lines = [
+        "digraph club {",
+        "  rankdir=LR;",
+        '  bgcolor="white";',
+        '  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10];',
+        '  edge [fontname="Helvetica", fontsize=9];',
+        f'  "{_esc(club)}" [shape=ellipse, fillcolor="{season_colour}", '
+        f'fontcolor="white", fontsize=14];',
+    ]
+    for r in sorted(edges, key=lambda r: r.to_entity):
+        rank = _rank_from(r.description or "")
+        if r.relation_type == "champions_in":
+            label, colour = "champions", highlight_colour
+        elif r.relation_type == "relegated_in":
+            label, colour = "relegated", "#707070"
+        elif rank:
+            label, colour = f"{rank} of 20", edge_colour
+        else:
+            label, colour = r.relation_type, edge_colour
+        lines.append(f'  "{_esc(r.to_entity)}" [fillcolor="{team_colour}", fontcolor="white"];')
+        lines.append(f'  "{_esc(club)}" -> "{_esc(r.to_entity)}" '
+                     f'[label="{_esc(label)}", color="{colour}", fontcolor="{colour}"];')
+    lines.append("}")
+    _write_dot(lines, name, out_dir)
+
+
+
+
 
 if __name__ == '__main__':
 
@@ -170,8 +302,14 @@ if __name__ == '__main__':
         if len(view.relations) != len(all_relations):
             raise RuntimeError(f"relations: sent {len(all_relations)}, graph holds {len(view.relations)}")
 
+        # display graph about the 2024-25 season and about Liverpool
+        print(kg.search(SearchQuery(query="2024-25", mode="keyword")))
         print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
-        print(kg.search(SearchQuery(query="Liverpool", mode="keyword", include_neighbors=True, find_paths=True)))
+
+        # draw two readable slices of the graph that was just built
+        graph_dir = "graph_pictures"
+        draw_season(view.relations, "2024-25", graph_dir)
+        draw_club(view.relations, "Liverpool", graph_dir)
 
     finally:
         system.shutdown()
