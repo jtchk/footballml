@@ -14,7 +14,7 @@ knowledge_graph_actor_card = AgentCard(
             name="@KnowledgeGrapher",
             role="KnowledgeGrapher",
             prompt=PromptTemplate(
-                template="You are an helpful generator of knowledge graphs. Answer user queries using the knowledge graph.",
+                template="You are an helpful generator of knowledge graphs. Answer user queries using the knowledge graph. Search with a single entity name, a club such as Liverpool or a season such as 2026-27, never a sentence or a combination, because keyword search matches the whole phrase",
             ),
             model_cfg=ModelConfig(provider="anthropic", model="claude-sonnet-5"),
             run_usage_limits=RunUsageLimits(run_request_limit=20, total_token_limit=200000),
