@@ -85,7 +85,56 @@ Figures worth verifying any rebuild against: Man City champions in 2017-18 with 
 Liverpool 2019-20 with 99, Liverpool 2024-25 with 84, Arsenal 2025-26 with 85. Every completed
 season has exactly 380 matches and 20 teams, and every team 38 matches.
 
+The agent leg is checked with five questions in `questions.txt`, all passing as of 15 December. Two
+of them are the ones that matter: a question whose answer the graph alone can know, Liverpool's
+points this season, which no training data contains, and a question outside the graph's range,
+Liverpool in 2003-04, where the correct behaviour is to decline and say the graph covers 2017-18
+onwards rather than answer from the model's own knowledge of football.
+
+## Building history
+
+Three retrieval failures, each found by asking a question whose answer was already known. They are
+recorded because the fixes are not obvious from the code, and because the third one is a property
+of the framework rather than of this project.
+
+**Natural-language queries returned nothing.** Keyword mode matches the whole phrase, not the words
+in it. `search_graph("Liverpool points this season")` returns zero hits; `search_graph("Liverpool")`
+returns many. The agent, asked for Liverpool's points, searched in sentences, received nothing, and
+concluded the graph held no points data. It was reasoning correctly from an empty result. The fix is
+in the prompt: search with a single entity name, a club or a season, never a combination.
+
+**`search_top_k` defaulted to 10.** Liverpool has twelve relations across the ten seasons, plus the
+entity itself, so the cap silently truncated the answer. Raised to 40.
+
+**Relation descriptions never reached the model.** This was the decisive one.
+`KnowledgeGraphTool._format_search_result` renders an entity as `name (type): description`, and a
+relation as `from --[type]--> to` with a score and nothing else. Every number in the 236 relation
+descriptions, the points, the positions, the goal differences, was discarded before the model saw
+it. The agent's report that the graph contained no points data was an accurate description of what
+it had been given.
+
+The fix was to expose `get_graph` on the `TOOL_CALL` channel. `GetGraph.expose` defaults to
+`{COMMAND}`, meaning code can call it and the model cannot, which is a sensible default for a tool
+that returns an entire graph and the wrong one for a graph of 44 nodes. With it exposed, the agent
+reads descriptions and answers correctly.
+
+The proper fix is a schema change rather than a configuration one, and is in Next steps below:
+reify each team-season into its own entity, so the facts live where the formatter preserves them.
+
+What is worth taking from all three: none were visible from reading the code, and none would have
+been found by asking questions whose answers were unknown. A fluent, confident, wrong answer about
+the system's own contents is the failure mode to test for, and the only test that catches it is a
+question you can already answer yourself.
+
 ## Next steps
+
+**Reified team-season entities.** The facts currently live in relation descriptions, which
+`search_graph` discards, which is why the agent has to pull the whole graph to answer a numeric
+question. An entity per team-season, `Liverpool 2019-20`, carrying rank, points, goal difference and
+goals in its description, with `had_season` and `in_season` relations either side, puts the facts
+where the formatter preserves them. Search would then return facts rather than shapes, and
+`get_graph` could go back to being code-only. It costs about 200 new entities and a rewrite of the
+relation generation.
 
 **A predictor actor.** The graph answers what happened; it says nothing about what will happen. Two
 models belong behind one actor: a win/draw/loss classifier and a score regressor. The actor would
@@ -104,11 +153,6 @@ window so no future information leaks into a match's own features, and compariso
 baselines, always predicting a home win, which lands around 43 to 46 percent, and the odds-implied
 probabilities in the source files. A classifier that cannot beat those is not a model, it is a
 restatement of the base rate.
-
-**Read-only by configuration.** The agent currently receives `update_graph` among its tools and
-should not. `KnowledgeGraphTool(read_only=True)` gates writing while leaving reading intact, which
-both protects a verified graph from a wrong tool call and removes a schema from the context window
-on every turn.
 
 **Structured answers.** `act()` returns whatever type it is given, and `main.py` asks for `str`.
 A small pydantic model with the answer and the seasons it drew on would make grounding checkable
