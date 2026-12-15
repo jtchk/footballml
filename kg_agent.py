@@ -19,7 +19,7 @@ knowledge_graph_actor_card = AgentCard(
             model_cfg=ModelConfig(provider="anthropic", model="claude-sonnet-5"),
             run_usage_limits=RunUsageLimits(run_request_limit=20, total_token_limit=200000),
             runtime_cfg=RuntimeConfig(),
-            tools=[KnowledgeGraphTool(vector_store=False)],
+            tools=[KnowledgeGraphTool(vector_store=False, read_only=True, search_top_k=40)],
         ),
 )
 
