@@ -28,8 +28,9 @@ knowledge_graph_actor_card = AgentCard(
                     "Return the whole graph, entity and relation descriptions included. "
                     "Use this for any question about points, goal difference, goals scored "
                     "or exact position: search_graph returns only relation shapes, not their "
-                    "content.")
-                    ],
+                    "content.")),
+                    )],
+
         ),
 )
 
