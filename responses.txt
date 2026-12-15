@@ -1,0 +1,23 @@
+[#KnowledgeGraphTool] vector_store is off by configuration — semantic search disabled
+graph ready: 44 entities, 236 relations.
+
+Ask about the Premier League, 2017-18 to 2026-27. Blank line to quit.
+
+your question > How many points does Liverpool have this season, and after how many matches?
+
+@KnowledgeGrapher > Liverpool currently have 18 points in the 2026-27 Premier League season, sitting in 4th place — after 10 matches played (the whole league has played 10 of 38 fixtures so far).
+your question > What was Liverpool's final position in 2019-20 ?
+
+@KnowledgeGrapher > Liverpool finished the 2019-20 season in 1st place (champions) with 99 points, a goal difference of +52 (85 scored, 33 conceded).
+your question > When did Liverpool win the Premier League ?
+
+@KnowledgeGrapher > Based on the knowledge graph, Liverpool won the Premier League title in two seasons:
+
+2019-20 — finished 1st with 99 points
+2024-25 — finished 1st with 84 points
+your question > What is Liverpool's current position in the Premier League ?
+
+@KnowledgeGrapher > Liverpool are currently in 4th place in the 2026-27 Premier League season, with 18 points from 10 matches played (goal difference +4, 14 goals for, 10 against).
+your question > What was Liverpool's final position in 2003-04 ?
+
+@KnowledgeGrapher > I don't have data for the 2003-04 season in the knowledge graph — it only covers ten seasons from 2017-18 through 2026-27 (the current, ongoing season). So I can't provide Liverpool's final position for 2003-04.
