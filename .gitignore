@@ -3,3 +3,5 @@
 __pycache__/
 *.pyc
 graph_pictures/
+.key_foot.txt
+.ipynb_checkpoints/
