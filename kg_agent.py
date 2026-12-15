@@ -10,14 +10,14 @@ from akgentic.tool.core.channels import Channels
 from akgentic.tool.knowledge_graph.kg_tool import GetGraph
 
 knowledge_graph_actor_card = AgentCard(
-        description = "Knowledge graph parser",
+        description = "Knowledge graph agent",
         #skills="",
         agent_class="akgentic.agent.BaseAgent",
         config=AgentConfig(
             name="@KnowledgeGrapher",
             role="KnowledgeGrapher",
             prompt=PromptTemplate(
-                template="You are an helpful parser of knowledge graphs. Answer user queries using the knowledge graph generated from ten Premier League seasons. Search with a single entity name, a club such as Liverpool or a season such as 2026-27, never a sentence or a combination, because keyword search matches the whole phrase. For any question about points, goal difference or exact standing, call get_graph rather than search_graph, because search returns only the shape of relations and not their content.",
+                template="You are a helpful knowledge graph agent. Answer user queries using the knowledge graph generated from ten Premier League seasons. Search with a single entity name, a club such as Liverpool or a season such as 2026-27, never a sentence or a combination, because keyword search matches the whole phrase. For any question about points, goal difference or exact standing, call get_graph rather than search_graph, because search returns only the shape of relations and not their content.",
             ),
             model_cfg=ModelConfig(provider="anthropic", model="claude-sonnet-5"),
             run_usage_limits=RunUsageLimits(run_request_limit=20, total_token_limit=200000),
