@@ -55,7 +55,7 @@ try:
     # get access to the knowledge graph actor created above by its name
     kgActor_addr = orchestrator_proxy.getChildrenOrCreate(
         KnowledgeGraphActor,
-        config=KnowledgeGraphConfig(name=KG_ACTOR_NAME, role=KG_ACTOR_ROLE),
+        config=KnowledgeGraphConfig(name=KG_ACTOR_NAME, role=KG_ACTOR_ROLE, vector_store=False),
     )
     kgActor_proxy = system.proxy_ask(kgActor_addr, KnowledgeGraphActor)
 
