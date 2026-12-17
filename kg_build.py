@@ -53,6 +53,16 @@ def get_season(row):
 
 def get_entities_from_csv(dict_csv, keep_cols):
 
+    from datetime import datetime
+    current_month = datetime.now().month
+    current_year = datetime.now().year
+    if current_month < 8:
+        prev_year = current_year-1
+        current_season = str(prev_year)+"-"+str(current_year)[-2:]
+    else:
+        next_year = current_year+1
+        current_season = str(current_year)+"-"+str(next_year)[-2:]
+
     # keep only the relevant columns of each dataframe
     data_dict_short = {}
     for year, df in dict_csv.items():
@@ -98,7 +108,7 @@ def get_entities_from_csv(dict_csv, keep_cols):
         relegated_teams = end_of_season.loc[end_of_season['rank']>=18]
         relegated_teams = ', '.join(relegated_teams.team)
 
-        if season == '2026-27':
+        if season == current_season:
             matches = int(end_of_season.loc[end_of_season['rank']==1].played.iloc[0])
             season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} is currently in 1st place and the three teams in the relegation places are {relegated_teams} after {matches} of 38 matches played.", is_root=True))
         else:
@@ -107,28 +117,28 @@ def get_entities_from_csv(dict_csv, keep_cols):
     # create winning team relations for each season
     winners = end_of_seasons.loc[end_of_seasons['rank'] == 1]
     win_relations = [RelationCreate(from_entity=team, to_entity=season,
-        relation_type="champions_in", description=f"{team} won the Premier League title of the {season} season !") for team, season in list(zip(winners.team, winners.season)) if season != '2026-27']
+        relation_type="champions_in", description=f"{team} won the Premier League title of the {season} season !") for team, season in list(zip(winners.team, winners.season)) if season != current_season]
 
     # create relegated teams relations for each season
     relegates = end_of_seasons.loc[end_of_seasons['rank'] >= 18]
     relegation_relations = [RelationCreate(from_entity=team, to_entity=season,
-        relation_type="relegated_in", description=f"{team} was relegated in the Premier League season {season} (finished 18th or below).") for team, season in list(zip(relegates.team, relegates.season)) if season != '2026-27']
+        relation_type="relegated_in", description=f"{team} was relegated in the Premier League season {season} (finished 18th or below).") for team, season in list(zip(relegates.team, relegates.season)) if season != current_season]
 
     # create Champions League qualified teams relations for each season
     #cl_qualifiers = end_of_seasons.loc[end_of_seasons['rank'] <= 4]
     #cl_qual_relations = [RelationCreate(from_entity=team, to_entity=season,
-    #    relation_type="qualified_for_CL_in", description=f"{team} qualified automatically for the Champions League next season (finished 4th or above).") for team, season in list(zip(cl_qualifiers.team, cl_qualifiers.season)) if season != '2026-27']
+    #    relation_type="qualified_for_CL_in", description=f"{team} qualified automatically for the Champions League next season (finished 4th or above).") for team, season in list(zip(cl_qualifiers.team, cl_qualifiers.season)) if season != current_season]
 
 
     # create team ranking relations for past seasons
     # it includes final points, goals scored, goals against and goal difference for past seasons
     finish_relations = [RelationCreate(from_entity=team, to_entity=season,
-        relation_type="finished_in", description=f"{team} finished the {season} season in the position {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season != '2026-27']
+        relation_type="finished_in", description=f"{team} finished the {season} season in the position {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}).") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season != current_season]
 
     # create team ranking relations for current season
     # it includes current points, goals scored, goals against and goal difference for current season
     current_relations = [RelationCreate(from_entity=team, to_entity=season,
-        relation_type="currently_in", description=f"{team} is currently in position {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}) for the current {season} season.") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season == '2026-27']
+        relation_type="currently_in", description=f"{team} is currently in position {rank} out of 20 with {points} points (goal diff.={gd}, goals for={gf}, goals ag.={ga}) for the current {season} season.") for team, season, rank, points, gd, gf, ga in zip(list(end_of_seasons.team), list(end_of_seasons.season), list(end_of_seasons['rank']), list(end_of_seasons.points), list(end_of_seasons.gd), list(end_of_seasons.gf), list(end_of_seasons.ga)) if season == current_season]
 
     all_entities = team_entities+season_entities
     all_relations = win_relations+relegation_relations+finish_relations+current_relations
