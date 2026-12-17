@@ -94,11 +94,11 @@ try:
         message = AgentMessage(
             content=question,
             sender=human_addr,
-            recipient=agent_addr,
+            recipient=kgAkgent_addr,
             type="request",
         )
         try:
-            print(f"\n@KnowledgeGrapher > {agent_proxy.act(message, str)}")
+            print(f"\n@KnowledgeGrapher > {kgAkgent_proxy.act(message, str)}")
         except Exception as exc:
             # a model error or a usage limit should not cost you the graph
             print(f"\n[error] {type(exc).__name__}: {exc}")
