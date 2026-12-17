@@ -3,6 +3,29 @@
 from akgentic.tool.knowledge_graph.models import EntityCreate, RelationCreate
 import pandas as pd
 
+# load the csv files in the football_data/ directory
+# the csv file name must match the format <championship>_results_<year>.csv
+def load_data(directory):
+    """Read every `<championship>_results_<year>.csv` in `directory`.
+
+    Returns a dict keyed by (championship, year), in filename order, mapping to
+    the raw DataFrame of that file. The year is the one in the filename, which is
+    the season's starting year; season labels themselves come from the dates.
+    """
+    import re
+    from pathlib import Path
+
+    data_file_template = re.compile(r"^(?P<championship>.+)_results_(?P<year>\d{4})\.csv$")
+    data = {}
+    for path in sorted(Path(directory).glob("*.csv")):
+        match = data_file_template.match(path.name)
+        if match is None:
+            raise ValueError(f"{path.name} is not <championship>_results_<year>.csv")
+        data[(match["championship"], int(match["year"]))] = pd.read_csv(path)
+    if not data:
+        raise ValueError(f"no <championship>_results_<year>.csv files in {directory}")
+    return data
+
 
 # one row per team per match (home view + away view), neutral gf/ga schema
 def side(df, team, opp, season, gf, ga, shots, sot, venue, pts_map):
@@ -280,7 +303,7 @@ if __name__ == '__main__':
     try:
         # create the orchestrator
         orchestrator_addr = system.createActor(
-            Orchestrator, config=BaseConfig(name="@Orchestrator", role="Orchestrator"),  # no embeddings
+            Orchestrator, config=BaseConfig(name="@Orchestrator", role="Orchestrator"),
         )
         orchestrator_proxy = system.proxy_ask(orchestrator_addr, Orchestrator)
 
