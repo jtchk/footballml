@@ -22,7 +22,7 @@ from kg_agent import knowledge_graph_actor_card
 data_dict = {}
 years_range = range(2017, 2027)
 for year in years_range:
-    data_file = f'football_data_uk/premier_league_results_{year}.csv'
+    data_file = f'football_data/premier_league_results_{year}.csv'
     data_dict[str(year)] = pd.read_csv(data_file)
 
 

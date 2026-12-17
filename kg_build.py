@@ -262,7 +262,7 @@ if __name__ == '__main__':
     data_dict = {}
     years_range = range(2017, 2027)
     for year in years_range:
-        data_file = f'football_data_uk/premier_league_results_{year}.csv'
+        data_file = f'football_data/premier_league_results_{year}.csv'
         data_dict[str(year)] = pd.read_csv(data_file)
 
 
@@ -280,7 +280,7 @@ if __name__ == '__main__':
     try:
         # create the orchestrator
         orchestrator_addr = system.createActor(
-            Orchestrator, config=BaseConfig(name="@Orchestrator", role="Orchstrator"),  # no embeddings
+            Orchestrator, config=BaseConfig(name="@Orchestrator", role="Orchestrator"),  # no embeddings
         )
         orchestrator_proxy = system.proxy_ask(orchestrator_addr, Orchestrator)
 
