@@ -3,7 +3,6 @@
 # load packages to load data and create usable dataframe
 from akgentic.tool.knowledge_graph.models import EntityCreate, RelationCreate
 import pandas as pd
-from datetime import datetime
 
 
 # one row per team per match (home view + away view), neutral gf/ga schema
