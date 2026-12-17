@@ -173,3 +173,19 @@ several leagues are in, competition becomes an entity in its own right rather th
 baked into every relation, which is the point at which the schema has to be designed rather than
 inferred. Season labels and tie-break rules also differ between countries, so the file-derived
 labelling would need checking per competition rather than being reused.
+
+
+## Licence and data
+
+This project is licensed under the GNU General Public License v3.0. See LICENSE.
+
+It depends on akgentic, which is licensed
+AGPL-3.0-only. GPLv3 section 13 permits the combination; the AGPL's network-interaction
+requirement in its own section 13 would apply to the combination as such if it were ever made
+available to users over a network, which this terminal program is not.
+
+Match results come from football-data.co.uk, used here for
+a non-commercial learning project. The data is not covered by this repository's licence and
+remains the property of its provider.
+
+Copyright (C) 2026 Julien Toucheque. Licensed under the GNU GPL v3.0 or later
