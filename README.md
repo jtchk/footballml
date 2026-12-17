@@ -23,7 +23,7 @@ what the model happens to remember about football.
 
 - **34 Team entities**, every club appearing in any of the ten seasons.
 - **10 Season entities**, 2017-18 to 2026-27, flagged `is_root=True` as the graph's entry points.
-- **200 `finished_in` relations**, one per team per completed season, each carrying rank, points,
+- **180 `finished_in` relations**, one per team per completed season, each carrying rank, points,
   goal difference, goals for and goals against in its description.
 - **27 `relegated_in`** and **9 `champions_in`** relations, emitted from the standings.
 
