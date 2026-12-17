@@ -1,5 +1,4 @@
 
-
 # load packages to load data and create usable dataframe
 from akgentic.tool.knowledge_graph.models import EntityCreate, RelationCreate
 import pandas as pd
@@ -251,7 +250,7 @@ def draw_club(relations, club, out_dir, name=None):
 if __name__ == '__main__':
 
     # Load packages to generate the knowledge graph
-    from akgentic.core import ActorSystem, Orchestrator
+    from akgentic.core import ActorSystem, Orchestrator, BaseConfig
     from akgentic.tool.knowledge_graph.kg_actor import KnowledgeGraphActor, KnowledgeGraphConfig
     from akgentic.tool.knowledge_graph.models import (
         ManageGraph,
@@ -279,21 +278,27 @@ if __name__ == '__main__':
     system = ActorSystem()
 
     try:
+        # create the orchestrator
+        orchestrator_addr = system.createActor(
+            Orchestrator, config=BaseConfig(name="@Orchestrator", role="Orchstrator"),  # no embeddings
+        )
+        orchestrator_proxy = system.proxy_ask(orchestrator_addr, Orchestrator)
+
         # create the knwoledge graph actor proxy
-        addr = system.createActor(
+        kg_actor_addr = orchestrator_proxy.createActor(
             KnowledgeGraphActor,
             config=KnowledgeGraphConfig(name="#KG", role="KG", vector_store=None),  # no embeddings
         )
-        kg = system.proxy_ask(addr, KnowledgeGraphActor)
+        kg_actor_proxy = system.proxy_ask(kg_actor_addr, KnowledgeGraphActor)
 
         # update the knowledge graph with generated entities and relations
-        kg.update_graph(ManageGraph(
+        kg_actor_proxy.update_graph(ManageGraph(
             create_entities=all_entities,
             create_relations=all_relations,
         ))
 
         # view the updated knowledge graph
-        view = kg.get_graph(GetGraphQuery())          # view.entities, view.relations
+        view = kg_actor_proxy.get_graph(GetGraphQuery())          # view.entities, view.relations
 
         # raise errors if the number of entities and relations do not match
         if len(view.entities) != len(all_entities):
@@ -302,8 +307,8 @@ if __name__ == '__main__':
             raise RuntimeError(f"relations: sent {len(all_relations)}, graph holds {len(view.relations)}")
 
         # display graph about the 2024-25 season and about Liverpool
-        print(kg.search(SearchQuery(query="2024-25", mode="keyword")))
-        print(kg.search(SearchQuery(query="Liverpool", mode="keyword")))
+        print(kg_actor_proxy.search(SearchQuery(query="2024-25", mode="keyword")))
+        print(kg_actor_proxy.search(SearchQuery(query="Liverpool", mode="keyword")))
 
         # draw two readable slices of the graph that was just built
         graph_dir = "graph_pictures"
