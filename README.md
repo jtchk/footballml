@@ -100,7 +100,7 @@ of the framework rather than of this project.
 **Natural-language queries returned nothing.** Keyword mode matches the whole phrase, not the words
 in it. `search_graph("Liverpool points this season")` returns zero hits; `search_graph("Liverpool")`
 returns many. The agent, asked for Liverpool's points, searched in sentences, received nothing, and
-concluded the graph held no points data. It was reasoning correctly from an empty result. The fix is
+concluded the graph held no points data. The agent was correctly answering from an empty result. The fix is
 in the prompt: search with a single entity name, a club or a season, never a combination.
 
 **`search_top_k` defaulted to 10.** Liverpool has twelve relations across the ten seasons, plus the
