@@ -72,7 +72,11 @@ def test_relation_types():
     # The totals alone do not catch a season moving between types: 180 + 20 is
     # also 200. Assert the breakdown.
     _, relations = graph()
-    assert Counter(relation.relation_type for relation in relations)
+    nb_completed_seasons, nb_incomplete_seasons = season_counts_from_csv()
+    assert Counter(relation.relation_type for relation in relations) == Counter(
+        finished_in=20*nb_completed_seasons, currently_in=20*nb_incomplete_seasons,
+        relegated_in=3*nb_completed_seasons, champions_in=nb_completed_seasons)
+
 
 
 def test_entity_types_and_roots():
@@ -106,25 +110,22 @@ def test_each_completed_season_is_complete():
     each_season = defaultdict(Counter)
     for relation in relations:
         each_season[relation.to_entity][relation.relation_type] += 1
-    for season_and_champion in CHAMPIONS:
+    for season in CHAMPIONS:
+        # loop over the seasons of the CHAMPIONS dictionary
         # check whether the league has 20 teams, 3 relegated teams and 1 winning team
-        assert each_season[season_and_champion] == Counter(
-            finished_in=20, relegated_in=3, champions_in=1
-        ), season_and_champion
+        assert each_season[season] == Counter(finished_in=20, relegated_in=3,
+                champions_in=1), season
 
 
 def test_current_season_claims_nothing_it_cannot_know():
     _, relations = graph()
-    current = {}
-    current_relations = []
+    _, nb_incomplete_seasons = season_counts_from_csv()
+    season_in_progress = {relation.to_entity for relation in relations
+            if relation.relation_type == 'currently_in'}
+    assert len(season_in_progress) == nb_incomplete_seasons
     for relation in relations:
-        if relation.relation_type == 'currently_in':
-           current[relation.from_entity] = relation.to_entity
-           current_relations.append(relation)
-    #current = {r.to_entity: r.from_entity for r in relations
-    #       if r.relation_type == 'currently_in'}
-    assert len(current) == 20
-    #assert Counter(current_relations) == Counter(currently_in=20), len(current)
+        if relation.to_entity in season_in_progress:
+            assert relation.relation_type == 'currently_in', f'{r.relation_type} on {r.to_entity}'
 
 
 def test_points_are_possible():
