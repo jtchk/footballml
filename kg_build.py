@@ -111,7 +111,7 @@ def get_entities_from_csv(dict_csv, keep_cols):
         relegated_teams = end_of_season.loc[end_of_season['rank']>=18]
         relegated_teams = ', '.join(relegated_teams.team)
 
-        if len(incomplete_season) > 0:
+        if season == incomplete_season:
             matches = int(end_of_season.loc[end_of_season['rank']==1].played.iloc[0])
             season_entities.append(EntityCreate(name=season, entity_type="Season", description=f"Premier League season {season} when {win_team} is currently in 1st place and the three teams in the relegation places are {relegated_teams} after {matches} of 38 matches played.", is_root=True))
         else:
