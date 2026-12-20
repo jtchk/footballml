@@ -10,7 +10,7 @@ what the model happens to remember about football.
 
 | File | What it does |
 |---|---|
-| `kg_build.py` | Builds the graph from the CSVs, draws two slices of it, and runs two searches against it. Standalone, no API key needed. |
+| `kg_build.py` | Builds the graph from the CSVs, draws two slices of it, and runs two searches against it. Draw the clud and season searches with Graphiviz. Standalone, no API key needed. |
 | `kg_agent.py` | The `AgentCard`: the agent's name, role, prompt, model and tools. |
 | `main.py` | Builds the graph, creates the agent, and asks it questions from the command line. Needs an Anthropic key. |
 | `footballml.ipynb` | Data exploration notebook, the origin of the project. |
