@@ -274,6 +274,118 @@ def draw_club(relations, club, out_dir, name=None):
 
 
 
+def draw_interactive(entities, relations, out_dir, name="graph"):
+    """Write <out_dir>/<name>.html: the whole graph, explorable in a browser.
+
+    The static slices answer "what did this season look like"; this answers
+    "what is in the graph at all". Node and edge descriptions are both on hover,
+    which also makes visible the asymmetry search has: entity descriptions carry
+    facts the model reads, relation descriptions carry facts it only sees via
+    get_graph.
+    """
+    import json
+    import os
+
+    champions = {r.from_entity for r in relations if r.relation_type == "champions_in"}
+    in_progress = {r.to_entity for r in relations if r.relation_type == "currently_in"}
+
+    nodes = []
+    for entity in entities:
+        if entity.entity_type == "Season":
+            colour = highlight_colour if entity.name in in_progress else season_colour
+            shape, size = "ellipse", 22
+        else:
+            colour = highlight_colour if entity.name in champions else team_colour
+            shape, size = "dot", 14
+        nodes.append({"id": entity.name, "label": entity.name, "shape": shape,
+                      "size": size, "color": colour, "group": entity.entity_type,
+                      "title": entity.description})
+
+    edges = [{"from": r.from_entity, "to": r.to_entity, "label": r.relation_type,
+              "group": r.relation_type, "title": r.description,
+              "color": highlight_colour if r.relation_type == "champions_in" else edge_colour}
+             for r in relations]
+
+    payload = json.dumps({"nodes": nodes, "edges": edges}).replace("<", "\\u003c")
+    types = sorted({r.relation_type for r in relations})
+    boxes = "".join(
+        f'<label><input type="checkbox" class="rel" value="{t}" checked> {t}</label>'
+        for t in types)
+
+    html = f"""<!DOCTYPE html>
+<meta charset="utf-8"><title>footballml knowledge graph</title>
+<script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/dist/vis-network.min.js"></script>
+<style>
+ body {{ margin:0; font:14px Helvetica, Arial, sans-serif; color:#222; }}
+ #bar {{ padding:8px 12px; background:{season_colour}; color:#fff; display:flex;
+        gap:16px; align-items:center; flex-wrap:wrap; }}
+ #bar label {{ font-size:12px; }}
+ #bar input[type=text] {{ padding:3px 6px; border:0; border-radius:3px; }}
+ #net {{ height:calc(100vh - 150px); }}
+ #info {{ height:70px; padding:8px 12px; background:#f4f4f4; overflow:auto;
+         border-top:1px solid #ddd; font-size:13px; }}
+</style>
+<div id="bar">
+  <strong>footballml</strong>
+  <span>{len(nodes)} entities, {len(edges)} relations</span>
+  {boxes}
+  <input type="text" id="find" placeholder="filter by name">
+  <label><input type="checkbox" id="freeze"> freeze layout</label>
+</div>
+<div id="net"></div>
+<div id="info">Click a node or an edge to read its description.</div>
+<script>
+const data = {payload};
+const allNodes = new vis.DataSet(data.nodes);
+const allEdges = new vis.DataSet(data.edges);
+const network = new vis.Network(document.getElementById("net"),
+  {{nodes: allNodes, edges: allEdges}},
+  {{
+    edges: {{font: {{size: 9, color: "#666", strokeWidth: 3}},
+             arrows: {{to: {{enabled: true, scaleFactor: 0.6}}}},
+             smooth: {{type: "continuous"}}}},
+    nodes: {{font: {{size: 12, color: "#222"}}}},
+    physics: {{barnesHut: {{gravitationalConstant: -8000, springLength: 150}},
+               stabilization: {{iterations: 300}}}},
+    interaction: {{hover: true, tooltipDelay: 120}}
+  }});
+
+function apply() {{
+  const keep = new Set([...document.querySelectorAll(".rel:checked")].map(b => b.value));
+  const text = document.getElementById("find").value.toLowerCase();
+  allEdges.forEach(e => allEdges.update({{id: e.id, hidden: !keep.has(e.group)}}));
+  allNodes.forEach(n => allNodes.update({{
+    id: n.id, hidden: text !== "" && !n.id.toLowerCase().includes(text)
+  }}));
+}}
+document.querySelectorAll(".rel").forEach(b => b.addEventListener("change", apply));
+document.getElementById("find").addEventListener("input", apply);
+document.getElementById("freeze").addEventListener("change", e =>
+  network.setOptions({{physics: {{enabled: !e.target.checked}}}}));
+
+const info = document.getElementById("info");
+network.on("click", params => {{
+  if (params.nodes.length) {{
+    const n = allNodes.get(params.nodes[0]);
+    info.textContent = n.title;
+  }} else if (params.edges.length) {{
+    const e = allEdges.get(params.edges[0]);
+    info.textContent = e.title || "(this relation has no description)";
+  }} else {{
+    info.textContent = "Click a node or an edge to read its description.";
+  }}
+}});
+</script>
+"""
+
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, f"{name}.html")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(html)
+    print(f"wrote {path}")
+    return path
+
+
 
 
 if __name__ == '__main__':
@@ -343,6 +455,7 @@ if __name__ == '__main__':
         # draw two readable slices of the graph that was just built
         graph_dir = "graph_pictures"
         print(f'\nDraw the graphs of the two searches in {graph_dir} directory.')
+        draw_interactive(view.entities, view.relations, graph_dir)
         draw_season(view.relations, "2024-25", graph_dir)
         draw_club(view.relations, "Liverpool", graph_dir)
 
