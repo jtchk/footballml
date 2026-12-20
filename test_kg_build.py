@@ -129,20 +129,16 @@ def test_current_season_claims_nothing_it_cannot_know():
 
 
 def test_points_are_possible():
-    entities, relations = graph()
-    season_entities = [entity for entity in entities if entity.entity_type=='Season']
+    _, relations = graph()
+    # team-to-season membership is in the relations, not in the entity list: finished_in
+    # and currently_in are exactly those edges, one per team per season
+    nb_teams = Counter(relation.to_entity for relation in relations
+            if relation.relation_type in ('finished_in', 'currently_in'))
     for relation in relations:
-        for season in season_entities:
-            nb_teams = len([entity for entity in entities if entity.entity_type=='Team' and relation.to_entity==season.name])
-            if nb_teams == 0:
-                continue
-            elif relation.relation_type == 'finished_in':
-                points = int(relation.description.split(' points')[0].split()[-1])
-                assert points <= 6*(nb_teams-1), relation.description   # 38 matches at 3 points
-            #elif relation.relation_type == 'currently_in':
-            #    points = int(relation.description.split(' points')[0].split()[-1])
-            #    nb_matches = int(relation.description.split(' points')[0].split()[-1])
-            #    assert points <= 3*nb_matches, relation.description   # 3 points per match played
+        if relation.relation_type in ('finished_in', 'currently_in'):
+            points = int(relation.description.split(' points')[0].split()[-1])
+            # a double round-robin of n teams is 2*(n-1) matches at 3 points each
+            assert points <= 6*(nb_teams[relation.to_entity]-1), relation.description
 
 
 # --- layer 2: retrieval ------------------------------------------------------
