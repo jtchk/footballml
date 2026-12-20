@@ -41,7 +41,7 @@ knowledge_graph_drawn = None
 
 def season_counts_from_csv():
     """(completed, current) counted from the files, not from the graph."""
-    rows = [sum(1 for _ in p.open()) - 1 for p in DATA_DIR.glob('*.csv')]
+    rows = [sum(1 for _ in data_file.open()) - 1 for data_file in DATA_DIR.glob('*.csv')]
     return (sum(n == COMPLETE_SEASON_MATCHES for n in rows),
             sum(0 < n < COMPLETE_SEASON_MATCHES for n in rows))
 
@@ -129,11 +129,18 @@ def test_current_season_claims_nothing_it_cannot_know():
 
 
 def test_points_are_possible():
-    _, relations = graph()
+    entities, relations = graph()
+    season_entities = [entity for entity in entities if entity.entity_type=='Season']
     for relation in relations:
-        if relation.relation_type == 'finished_in':
-            points = int(relation.description.split(' points')[0].split()[-1])
-            assert points <= 114, relation.description   # 38 matches at 3 points
+        for season in season_entities:
+            if relation.relation_type == 'finished_in':
+                nb_teams = len([entity for entity in entities if entity.entity_type=='Team' and relation.to_entity==season.name])
+                points = int(relation.description.split(' points')[0].split()[-1])
+                assert points <= 114, relation.description   # 38 matches at 3 points
+            #elif relation.relation_type == 'currently_in':
+            #    points = int(relation.description.split(' points')[0].split()[-1])
+            #    nb_matches = int(relation.description.split(' points')[0].split()[-1])
+            #    assert points <= 3*nb_matches, relation.description   # 3 points per match played
 
 
 # --- layer 2: retrieval ------------------------------------------------------
