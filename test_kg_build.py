@@ -136,7 +136,7 @@ def test_points_are_possible():
             if relation.relation_type == 'finished_in':
                 nb_teams = len([entity for entity in entities if entity.entity_type=='Team' and relation.to_entity==season.name])
                 points = int(relation.description.split(' points')[0].split()[-1])
-                assert points <= 114, relation.description   # 38 matches at 3 points
+                assert points <= 6*(nb_teams-1), relation.description   # 38 matches at 3 points
             #elif relation.relation_type == 'currently_in':
             #    points = int(relation.description.split(' points')[0].split()[-1])
             #    nb_matches = int(relation.description.split(' points')[0].split()[-1])
