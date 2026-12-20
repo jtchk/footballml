@@ -10,7 +10,7 @@ what the model happens to remember about football.
 
 | File | What it does |
 |---|---|
-| `kg_build.py` | Builds the graph from the CSVs, draws two slices of it, and runs two searches against it. Draw the clud and season searches with Graphiviz. Standalone, no API key needed. |
+| `kg_build.py` | Builds the graph from the CSVs, draws two slices of it, and runs two searches against it. Draw the club and season searches with Graphviz. Standalone, no API key needed. |
 | `kg_agent.py` | The `AgentCard`: the agent's name, role, prompt, model and tools. |
 | `main.py` | Builds the graph, creates the agent, and asks it questions from the command line. Needs an Anthropic key. |
 | `footballml.ipynb` | Data exploration notebook, the origin of the project. |
@@ -69,6 +69,7 @@ lives in memory for the lifetime of the process, so `main.py` rebuilds it on eac
 ```
 uv venv --python 3.12 && source .venv/bin/activate
 uv pip install "akgentic-framework[all-extras]==2.17.0"
+apt install graphviz                      # install graphviz to draw the searches as PNG 
 export ANTHROPIC_API_KEY="sk-ant-..."     # or put it in .env, which is gitignored
 python kg_build.py                        # build, draw, search; no key needed
 python main.py                            # build, then ask questions interactively
