@@ -336,11 +336,13 @@ if __name__ == '__main__':
             raise RuntimeError(f"relations: sent {len(all_relations)}, graph holds {len(view.relations)}")
 
         # display graph about the 2024-25 season and about Liverpool
-        #print(kg_actor_proxy.search(SearchQuery(query="2024-25", mode="keyword")))
-        #print(kg_actor_proxy.search(SearchQuery(query="Liverpool", mode="keyword")))
+        print('Raw output of a \'2024-25\' season and a \'Liverpool\' keyword search: \n')
+        print(kg_actor_proxy.search(SearchQuery(query="2024-25", mode="keyword")))
+        print(kg_actor_proxy.search(SearchQuery(query="Liverpool", mode="keyword")))
 
         # draw two readable slices of the graph that was just built
         graph_dir = "graph_pictures"
+        print(f'\nDraw the graphs of the two searches in {graph_dir} directory.')
         draw_season(view.relations, "2024-25", graph_dir)
         draw_club(view.relations, "Liverpool", graph_dir)
 
