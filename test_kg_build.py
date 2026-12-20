@@ -125,7 +125,7 @@ def test_current_season_claims_nothing_it_cannot_know():
     assert len(season_in_progress) == nb_incomplete_seasons
     for relation in relations:
         if relation.to_entity in season_in_progress:
-            assert relation.relation_type == 'currently_in', f'{r.relation_type} on {r.to_entity}'
+            assert relation.relation_type == 'currently_in', f'{relation.relation_type} on {relation.to_entity}'
 
 
 def test_points_are_possible():
@@ -186,7 +186,8 @@ if __name__ == '__main__':
             try:
                 case()
                 print(f'pass  {name}')
-            except AssertionError as exc:
+            except Exception as exc:
+            #except AssertionError as exc:
                 failed += 1
                 print(f'FAIL  {name}: {exc}')
     raise SystemExit(failed)
