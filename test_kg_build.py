@@ -141,6 +141,53 @@ def test_points_are_possible():
             assert points <= 6*(nb_teams[relation.to_entity]-1), relation.description
 
 
+def test_season_descriptions_match_their_state():
+    """Season entity descriptions are the only descriptions search returns, so one
+    that disagrees with the relations is a false fact the model will read and the
+    counts will not notice. Item 21 was exactly that: every count stayed correct
+    while nine of ten descriptions claimed the season was still being played."""
+
+    entities, relations = graph()
+
+    champion = {}
+    relegated = defaultdict(set)
+
+    leader = {}
+    bottom_three = defaultdict(set)
+    in_progress = set()
+
+    for relation in relations:
+        if relation.relation_type == 'champions_in':
+            champion[relation.to_entity] = relation.from_entity
+        elif relation.relation_type == 'relegated_in':
+            relegated[relation.to_entity].add(relation.from_entity)
+        elif relation.relation_type == 'currently_in':
+            in_progress.add(relation.to_entity)
+            position = int(relation.description.split(' position ')[1].split()[0])
+            nb_teams = int(relation.description.split(' out of ')[1].split()[0])
+            if position == 1:
+                leader[relation.to_entity] = relation.from_entity
+            if position > nb_teams - 3:
+                bottom_three[relation.to_entity].add(relation.from_entity)
+
+    for season in (entity for entity in entities if entity.entity_type == 'Season'):
+        text = season.description
+        if season.name in in_progress:
+            # a season still being played: no champion, and the description must say so
+            assert season.name not in champion, f'{season.name} is in progress and has a champion'
+            assert 'won the title' not in text, text
+            assert f'{leader[season.name]} is currently in 1st place' in text, text
+            for team in bottom_three[season.name]:
+                assert team in text, f'{team} is in the relegation places of {season.name}, absent from: {text}'
+        else:
+            # a completed season: the champion and the relegated clubs the relations
+            # record are the ones the description names
+            assert 'currently' not in text, text
+            assert f'{champion[season.name]} won the title' in text, text
+            for team in relegated[season.name]:
+                assert team in text, f'{team} was relegated in {season.name}, absent from: {text}'
+
+
 # --- layer 2: retrieval ------------------------------------------------------
 
 def test_retrieval_behaviour():
